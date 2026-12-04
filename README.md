@@ -14,6 +14,8 @@ The team reports it received the GSK track in the [private closing conversation]
 
 ## Start here with your agent
 
+**Implementation handoff:** [GSK implementation proposal — data sources, rule engine, safety, local booklet reader, uncertainty and multi-vaccine schedule optimisation](research/GSK_IMPLEMENTATION_PROPOSAL.md). Proposed specification for team review; includes direct workbook coverage audit, mathematical formulation, acceptance tests and constraints. Not a clinically validated ruleset.
+
 **Start with the [track pack analysis](research/GSK_PACK_ANALYSIS.md) and [all 21 original files, including the slides](data/GSK_Data_Pack).** The pack confirms eight mandatory vaccine groups, five fictional booklets, a 5 December assessment date, and on-device case handling. Read the [full English GSK pitch transcript as supplied by the team](cases/GSK-pitch-transcript.txt) alongside the [written case and scoring weights](cases/GSK.txt). The transcript preserves the spoken examples, repetitions and transcription errors. Use the approved case sources to verify medical and reimbursement claims.
 
 Continue with the [jury interview notes](research/GSK_JURY_NOTES.md), the [booklet image evaluation plan](research/GSK_VISUAL_READER.md) and the [research and pharmacy outreach log](research/GSK_OUTREACH.md). The sponsor pack is internal to the team.
