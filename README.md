@@ -19,6 +19,8 @@ For a pharmacy visit, download the [single-file Counterbook prototype](prototype
 
 ### Prompt to paste into a new agent chat
 
+For Saturday morning, the [pharmacy walking maps, contact numbers and field plan](research/GSK_SATURDAY_ROUTE.md) cover Zürich Wiedikon, a nearby Aargau comparison and a French-language phone interview.
+
 > Read the GSK sources linked above. Use the written brief for requirements and scoring, and the transcript and jury notes to understand the pharmacist’s workflow. Follow the outreach log to avoid duplicate requests. Investigate your assigned question and report the evidence, its source and date, what you checked, and one finding that would change your recommendation.
 
 ## Weekend logistics
