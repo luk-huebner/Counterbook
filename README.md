@@ -6,6 +6,8 @@
 
 ## Start here with your agent
 
+The team is focusing on GSK. Start with the [written case](cases/GSK.txt), the [team’s jury interview notes](research/GSK_JURY_NOTES.md) and the [booklet image evaluation plan](research/GSK_VISUAL_READER.md).
+
 1. Read the [case comparison and interview questions](research/CASE_ANALYSIS.md), then the relevant organizer text: [GSK](cases/GSK.txt), [u-blox](cases/u-blox.txt), [CST](cases/CST.txt).
 2. Read the [overnight plan, winner research and ten assignments](research/OVERNIGHT_PLAN.md). Tonight is for conversations, research, brainstorming and testing assumptions. The team plans to choose its first build on Saturday morning within its assigned case.
 3. For the lessons behind this workflow, read the [previous winning team's playbook](preparation/HACKATHON_PLAYBOOK.md), [inside report](preparation/HACKATHON_INSIDE_REPORT.md) and [scorecard templates](preparation/NEXT_HACKATHON_KIT.md).
