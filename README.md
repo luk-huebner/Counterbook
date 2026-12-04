@@ -1,6 +1,12 @@
 # START Hack Zürich 2026 team knowledge
 
-**Team preference, 4 December: 1. GSK, 2. u-blox, 3. Cargo sous terrain.** The team came away from the presentations especially interested in the first two mentors' engagement and their appetite for strong creative ideas. This is the team's judgment after hearing the pitches. The older planning notes document an earlier preference for CST.
+## What GSK needs at the pharmacy counter
+
+**A pharmacist with a customer waiting should find a correct, neutral, sourced answer in under 30 seconds, see what still needs checking, and explain the next step with confidence.** The speakers described the time lost searching across sources. The team’s jury notes put the pharmacist’s consultation sheet first. In the closing discussion, the mentors described showing the patient which vaccinations could be grouped and how timing could affect the order, where the sources support it. [Opening pitch](cases/GSK-pitch-transcript.txt) · [Team’s original jury notes](research/GSK_JURY_NOTES_ORIGINAL.txt) · [Closing discussion](research/GSK_PRIVATE_MEETING_TRANSCRIPT.txt)
+
+Start the demo with the customer’s question about flu and shingles. The pharmacist sees the one missing fact that would change the answer, what is due, whether the pharmacy can administer it here, and what basic insurance covers. Let them inspect the exact supporting passage, check an ambiguous booklet entry, and show the patient a plain-language next step in German or French. The pharmacist decides.
+
+**Test of value for the field interviews.** Ask a pharmacist to work through the fictional case with their usual sources, then try the prototype on a comparable case. Record elapsed time, lookups and corrections, and which claim they would still double-check before speaking. Ask a reader to explain the next step in their own words. These are proposed tests; the team has yet to measure the outcome.
 
 The team reports it received the GSK track in the [private closing conversation](research/GSK_PRIVATE_MEETING_TRANSCRIPT.txt). The case-page copies predate allocation. Check the participant platform for the sponsor pack and fictional booklet images. [Participant cases](https://app.hackleague.org/events/start-hack-league-zurich-2026/cases)
 
