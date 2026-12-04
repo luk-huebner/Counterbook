@@ -2,7 +2,7 @@
 
 ## Aus dem Bühnenpitch
 
-Auszüge aus der vom Team mitgeschriebenen englischen Präsentation vom 4. Dezember. Die offizielle Aufgabenstellung und die Gewichte stehen im [Falltext](../cases/GSK.txt). Das Team rechnet damit, dass die Folien wahrscheinlich nicht verteilt werden.
+Die folgenden Auszüge stammen aus dem [vollständigen englischen Transkript des GSK-Pitches vom 4. Dezember](../cases/GSK-pitch-transcript.txt). Die offizielle Aufgabenstellung und die Gewichte stehen im [Falltext](../cases/GSK.txt). Das Team rechnet damit, dass die Folien wahrscheinlich nicht verteilt werden.
 
 - «it takes you a lot to find what you really need to then consult your customer.» Die Jury beschreibt Suchaufwand am Schalter. Im Interview beobachten, welche Information eine Fachperson in einem konkreten Fall nachschlagen muss.
 - «the users are really the pharmacists first because they need to be confident to then consult. Then patient second.» Für die Demo zuerst zeigen, welche Entscheidung die Fachperson anhand der Quellen treffen kann. Danach dieselben bestätigten Fakten für die Kundschaft erklären.

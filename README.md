@@ -6,7 +6,9 @@
 
 ## Start here with your agent
 
-The team is focusing on GSK and expects the sponsor slides will probably be unavailable. Start now with the [written case and scoring weights](cases/GSK.txt), the [pitch excerpts and jury interview notes](research/GSK_JURY_NOTES.md), the [booklet image evaluation plan](research/GSK_VISUAL_READER.md) and the [research and pharmacy outreach log](research/GSK_OUTREACH.md). The sponsor data pack is a separate resource. Its fictional scans and canton table are still pending inspection.
+The team is focusing on GSK and expects the sponsor slides will probably be unavailable. Read the [full English GSK pitch transcript as supplied by the team](cases/GSK-pitch-transcript.txt) alongside the [written case and scoring weights](cases/GSK.txt). The transcript preserves the spoken examples, repetitions and transcription errors. Use the approved case sources to verify medical and reimbursement claims.
+
+Continue with the [jury interview notes](research/GSK_JURY_NOTES.md), the [booklet image evaluation plan](research/GSK_VISUAL_READER.md) and the [research and pharmacy outreach log](research/GSK_OUTREACH.md). The sponsor data pack is a separate resource. Its fictional scans and canton table are still pending inspection.
 
 1. Read the [case comparison and interview questions](research/CASE_ANALYSIS.md), then the relevant organizer text: [GSK](cases/GSK.txt), [u-blox](cases/u-blox.txt), [CST](cases/CST.txt).
 2. Read the [overnight plan, winner research and ten assignments](research/OVERNIGHT_PLAN.md). Tonight is for conversations, research, brainstorming and testing assumptions. The team plans to choose its first build on Saturday morning within its assigned case.
