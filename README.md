@@ -10,6 +10,8 @@ The team is focusing on GSK and expects the sponsor slides will probably be unav
 
 Continue with the [jury interview notes](research/GSK_JURY_NOTES.md), the [booklet image evaluation plan](research/GSK_VISUAL_READER.md) and the [research and pharmacy outreach log](research/GSK_OUTREACH.md). The sponsor data pack is a separate resource. Its fictional scans and canton table are still pending inspection.
 
+For a pharmacy visit, download the [single-file Counterbook prototype](prototype/Counterbook.html) and open it in a browser. GitHub’s file view shows the HTML source. The prototype simulates one fictional dT entry with an unclear year. The pharmacist can leave the year open, confirm either example date and view the patient explanation in German or French. The visit date is 4 December 2026. Its two canton links are lookups, and insurance coverage is left open. Use the sponsor’s January scenario to test the full brief once the pack is available. The [German introduction and interview script](research/GSK_OUTREACH.md#vor-ort-in-zürich) can be used today.
+
 1. Read the [case comparison and interview questions](research/CASE_ANALYSIS.md), then the relevant organizer text: [GSK](cases/GSK.txt), [u-blox](cases/u-blox.txt), [CST](cases/CST.txt).
 2. Read the [overnight plan, winner research and ten assignments](research/OVERNIGHT_PLAN.md). Tonight is for conversations, research, brainstorming and testing assumptions. The team plans to choose its first build on Saturday morning within its assigned case.
 3. For the lessons behind this workflow, read the [previous winning team's playbook](preparation/HACKATHON_PLAYBOOK.md), [inside report](preparation/HACKATHON_INSIDE_REPORT.md) and [scorecard templates](preparation/NEXT_HACKATHON_KIT.md).

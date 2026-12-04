@@ -10,6 +10,8 @@ Die folgenden Auszüge stammen aus dem [vollständigen englischen Transkript des
 
 ## Was wir aus dem Gespräch mitnehmen
 
+Die [Originalnotizen des Teams](GSK_JURY_NOTES_ORIGINAL.txt) enthalten auch die damaligen Formulierungen zu Erfahrung, Vergütung und Apothekenzahl. Sie geben das Gespräch aus Sicht des Teams wieder. Für die spätere Beratung zur Kostenübernahme ist die konkrete Indikation im [BAG-Referenzdokument mit Gültigkeit ab 1. Januar 2027](https://www.bag.admin.ch/dam/de/sd-web/i47oc0NkmKhD/KLV_Art.%2012a_Referenzdokument%20Prophylaktische%20Impfungen%20vom%201.%20Januar%202027.pdf) zu prüfen.
+
 Die folgenden Punkte geben die Mitschrift des Teams vom 4. Dezember 2026 wieder. Die Jury legt den Schwerpunkt auf den ersten Schritt am Apothekenschalter. Eine Fachperson soll rasch zu einer fachlich begründeten Empfehlung gelangen und diese verständlich erklären können. Die Erfahrung mit Impfberatungen kann je nach Apotheke und Impfung unterschiedlich sein. Im Interview nach einem konkreten Ablauf fragen.
 
 Die Beratungsübersicht für die Apotheke hat Vorrang. Für die Kundschaft zählen Fragen wie «Warum kommt diese Impfung für mich infrage?», «Wie viele Dosen sind vorgesehen?», «Wie lange hält der Schutz an?» und «Welche Nebenwirkungen sind möglich?». Antworten müssen aus den freigegebenen Quellen hervorgehen. Einfache und neutrale Sprache ist wichtiger als Verkaufsargumente. Der schriftliche Auftrag umfasst weiterhin den Assistenten, die Patientenerklärung und den Impfbüchlein-Leser.
