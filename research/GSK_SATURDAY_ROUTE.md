@@ -24,6 +24,21 @@ Ziel für den Vormittag: Zwei Fachpersonen gehen denselben fiktiven Fall durch. 
 
 ## Was wir konkret beobachten
 
+### Zusätzliche Kontakte für Leitung, Praxis und saisonale Planung
+
+| Ort am Samstag | Wen ansprechen und was herausfinden |
+| --- | --- |
+| **TopPharm Paradeplatz**, Poststrasse 6, 09:00–18:00, 044 213 12 30 | Geschäftsführender Inhaber Dr. Lorenz Schmid, seine Stellvertreterin Annette Messer oder Stefania Loisi aus der Geschäftsleitung. Fragen, wer gerade Zeit hat und wann eine Fachperson einen Terminvorschlag freigeben würde. [Team](https://www.toppharm.ch/paradeplatz/ueber-uns/team) · [Standort](https://www.toppharm.ch/paradeplatz/) |
+| **Aprioris Walk-in-Praxis** im selben Haus, Samstagvormittag 09:00–13:00, 044 442 28 01 | Bei der Praxisorganisation kurz nach der Übergabe fragen: Wenn am Schalter etwas ungeklärt bleibt, was muss die nächste Fachperson wissen? [Praxis](https://www.aprioris.ch/standorte/termin-paradeplatz/) |
+| **TopPharm Europaallee**, Europaallee 11, 09:00–18:00, 044 810 20 00 | Standort mit saisonalem Impfangebot. Die diensthabende Leitung fragen, wo im Alltag die Planung mehrerer Impfungen Zeit kostet. [Standort und Impfangebot](https://www.toppharm.ch/europaallee) |
+| **DROPA Hottingen**, Freiestrasse 55, 08:00–12:00, 044 251 29 42 | Frühe Alternative mit Impfberatung. Fragen, wie eine Person mit mehreren offenen Fragen am Schalter aufgenommen wird. [Standort](https://dropa.ch/standorte/dropa-apotheke-post-hottingen) |
+
+Die Zeiten gelten für den Betrieb. Ein Gespräch mit einer bestimmten Person ist offen. [Fussroute Europaallee → Paradeplatz/Aprioris](https://www.google.com/maps/dir/?api=1&origin=Europaallee+11%2C+Z%C3%BCrich&destination=Poststrasse+6%2C+Z%C3%BCrich&travelmode=walking)
+
+**DigVacc:** Am Freitagabend ging eine gemeinsame E-Mail an Dr. Yanick Lukic (ZHAW, Winterthur) und Dr. Phung Lang (UZH, Zürich). Erbeten wurden Methoden, ein öffentliches Schema oder fiktives Material und ein kurzes Gespräch. Beim Abgleich am Freitagabend war im Postfach nur die gesendete Nachricht zu finden. Die öffentlichen Profile weisen keine Sprechstunde für Samstag aus. Einen Besuch erst nach persönlicher Terminbestätigung einplanen. [ZHAW](https://www.zhaw.ch/de/ueber-uns/person/luki) · [UZH](https://www.ebpi.uzh.ch/en/research/public_global_health_department/group_immunity_vaccines/team/lang.html)
+
+### Gespräch und Auswertung
+
 **Am Schalter.** «Eine 55-jährige Person fragt nach Grippe und Gürtelrose, ob beides zusammen geht und was die Grundversicherung übernimmt. Wie würden Sie vorgehen?» Dieselbe Fallkarte und dasselbe Besuchsdatum in beiden Kantonen verwenden. Erst den heutigen Ablauf zeigen lassen. Dann eine unklare Jahreszahl im Interviewprototyp vorlegen: «Was können Sie bestätigen? Was sagen Sie der Person, wenn die Ziffer offenbleibt?» Rolle, erste Rückfrage, tatsächlich verwendete Quelle, Dauer und eine gewünschte Änderung dokumentieren. Eine abweichende Antwort ist ein Anlass zur Quellenprüfung. Rechtliche Unterschiede im Pitch nur anhand der freigegebenen kantonalen Tabelle belegen.
 
 **Auf der Strasse.** Auf öffentlichem Platz in Wiedikon drei bis fünf Erwachsene ansprechen, darunter wenn möglich auch Personen aus der Gruppe 55+. «Dürfen wir Ihnen für unseren Hackathon eine fiktive Erklärung zeigen? Was wäre danach Ihr nächster Schritt? Was bleibt offen?» Danach: «Wenn Sie schon einmal einen zweiten Termin vereinbaren mussten, wie haben Sie den Termin im Blick behalten? Was war umständlich?» Erst am Ende nach Papier, Kalender, SMS oder Anruf fragen. Nur anonyme Verständnisprobleme und Verbesserungsideen festhalten. Keine persönlichen Impfausweise oder Krankengeschichten erheben.

@@ -22,6 +22,19 @@ Der Stichtag ist der 1. Januar 2027. Die Grundversicherung übernimmt bestimmte 
 
 ## Idee für später: Folgedosis
 
+### Nachtrag aus dem privaten Abschlussgespräch
+
+Im [nachgereichten englischen Transkript](GSK_PRIVATE_MEETING_TRANSCRIPT.txt) geht es um ein gemeinsames Gespräch über mehrere Impfungen. Der Einschub zu u-blox ist eine Durchsage im Raum. Der letzte Satz zur Datenübergabe bricht ab.
+
+- Die Frage nach gleichzeitiger Verabreichung kam bereits im Bühnenpitch vor. Neu ist die ausdrückliche Antwort im Gespräch: Das System darf eine Kombination anhand der Quellen beurteilen. Pro Kombination eine überprüfbare Passage hinterlegen und die Voraussetzungen anzeigen. Ohne ausreichenden Beleg bleibt die Frage offen.
+- Als Darstellung für die Patientenseite schlagen die Gesprächspartner einen möglichen Ablauf über mehrere Besuche vor. Drei Termine sind ein Beispiel. Eine Ansicht «heute möglich / späteres Zeitfenster / zuerst klären» mit Begründung lässt sich im Interview testen. Medizinische Prüfung und Bestätigung liegen bei der Fachperson.
+- Saison und zulässige Zeitfenster könnten die Reihenfolge beeinflussen. Jede Priorisierung braucht einen Beleg im freigegebenen Material sowie ein Bezugsdatum. Bei mehreren zulässigen Optionen die Wahl sichtbar lassen.
+- Das Team berichtet von der GSK-Zuteilung. Das Bild wurde im Gespräch für Samstag in Aussicht gestellt. Lieferzeit, Anzahl der Ausweise und Referenztranskriptionen sind offen. Die schriftlichen Aufgabenbedingungen sehen fiktive Ausweise vor. Zugang zu DigVacc ist separat angefragt worden, eine Datenfreigabe liegt nicht vor.
+
+Frage an Caroline oder Tobias: «Wenn mehrere Impfungen infrage kommen: Nach welchen Kriterien aus dem Datenpaket sollen wir einen gemeinsamen Termin oder eine Reihenfolge vorschlagen, und wann sollen wir mehrere Möglichkeiten offenlassen?»
+
+## Folgetermin im Interview prüfen
+
 **Hypothese des Teams.** Ein Teil der Menschen ab etwa 55 könnte nach der ersten Dosis unsicher sein, ob, wann und wo eine weitere Dosis ansteht. Ein freiwilliger Anruf, eine Terminkarte, eine SMS oder eine direkte Terminbuchung könnten helfen. «55+» ist hier eine Interviewgruppe, keine medizinische Altersgrenze. Der tatsächliche Bedarf und der bevorzugte Kanal sind offen.
 
 **Fragen an Passantinnen und Passanten.** «Falls Sie schon einmal einen zweiten Termin vereinbaren sollten: Wie haben Sie sich den Termin gemerkt? Was hat gut funktioniert? Was war umständlich?» Erst danach nach der bevorzugten Unterstützung fragen. Keine Namen, Telefonnummern oder Angaben zu Krankheiten aufnehmen.

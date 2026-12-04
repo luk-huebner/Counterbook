@@ -2,7 +2,7 @@
 
 **Team preference, 4 December: 1. GSK, 2. u-blox, 3. Cargo sous terrain.** The team came away from the presentations especially interested in the first two mentors' engagement and their appetite for strong creative ideas. This is the team's judgment after hearing the pitches. The older planning notes document an earlier preference for CST.
 
-**Allocation status:** the copied case pages showed all three as unranked. Captain Iana Govenko enters preferences on the platform. Organizers allocate cases and unlock that case's resources. The current platform ranking, cutoff and assignment still need confirmation. [Participant cases](https://app.hackleague.org/events/start-hack-league-zurich-2026/cases)
+The team reports it received the GSK track in the [private closing conversation](research/GSK_PRIVATE_MEETING_TRANSCRIPT.txt). The case-page copies predate allocation. Check the participant platform for the sponsor pack and fictional booklet images. [Participant cases](https://app.hackleague.org/events/start-hack-league-zurich-2026/cases)
 
 ## Start here with your agent
 
