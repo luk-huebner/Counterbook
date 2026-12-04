@@ -2,7 +2,7 @@
 
 ## Aus dem Bühnenpitch
 
-Die folgenden Auszüge stammen aus dem [vollständigen englischen Transkript des GSK-Pitches vom 4. Dezember](../cases/GSK-pitch-transcript.txt). Die offizielle Aufgabenstellung und die Gewichte stehen im [Falltext](../cases/GSK.txt). Das Team rechnet damit, dass die Folien wahrscheinlich nicht verteilt werden.
+Die folgenden Auszüge stammen aus dem [vollständigen englischen Transkript des GSK-Pitches vom 4. Dezember](../cases/GSK-pitch-transcript.txt). Die offizielle Aufgabenstellung und die Gewichte stehen im [Falltext](../cases/GSK.txt). Die später eingetroffenen Folien und Originaldateien sind im [Track-Paket](../data/GSK_Data_Pack) verfügbar.
 
 - «it takes you a lot to find what you really need to then consult your customer.» Die Jury beschreibt Suchaufwand am Schalter. Im Interview beobachten, welche Information eine Fachperson in einem konkreten Fall nachschlagen muss.
 - «the users are really the pharmacists first because they need to be confident to then consult. Then patient second.» Für die Demo zuerst zeigen, welche Entscheidung die Fachperson anhand der Quellen treffen kann. Danach dieselben bestätigten Fakten für die Kundschaft erklären.
@@ -29,7 +29,7 @@ Im [nachgereichten englischen Transkript](GSK_PRIVATE_MEETING_TRANSCRIPT.txt) ge
 - Die Frage nach gleichzeitiger Verabreichung kam bereits im Bühnenpitch vor. Neu ist die ausdrückliche Antwort im Gespräch: Das System darf eine Kombination anhand der Quellen beurteilen. Pro Kombination eine überprüfbare Passage hinterlegen und die Voraussetzungen anzeigen. Ohne ausreichenden Beleg bleibt die Frage offen.
 - Als Darstellung für die Patientenseite schlagen die Gesprächspartner einen möglichen Ablauf über mehrere Besuche vor. Drei Termine sind ein Beispiel. Eine Ansicht «heute möglich / späteres Zeitfenster / zuerst klären» mit Begründung lässt sich im Interview testen. Medizinische Prüfung und Bestätigung liegen bei der Fachperson.
 - Saison und zulässige Zeitfenster könnten die Reihenfolge beeinflussen. Jede Priorisierung braucht einen Beleg im freigegebenen Material sowie ein Bezugsdatum. Bei mehreren zulässigen Optionen die Wahl sichtbar lassen.
-- Das Team berichtet von der GSK-Zuteilung. Das Bild wurde im Gespräch für Samstag in Aussicht gestellt. Lieferzeit, Anzahl der Ausweise und Referenztranskriptionen sind offen. Die schriftlichen Aufgabenbedingungen sehen fiktive Ausweise vor. Zugang zu DigVacc ist separat angefragt worden, eine Datenfreigabe liegt nicht vor.
+- Das Team berichtet von der GSK-Zuteilung. Das Bild wurde im Gespräch für Samstag in Aussicht gestellt. Inzwischen liegen fünf fiktive Ausweise in zwölf Fotos vor. Ein Lösungsschlüssel war im gelieferten Ordner nicht enthalten. Die schriftlichen Aufgabenbedingungen sehen fiktive Ausweise vor. Zugang zu DigVacc ist separat angefragt worden, eine Datenfreigabe liegt nicht vor.
 
 Frage an Caroline oder Tobias: «Wenn mehrere Impfungen infrage kommen: Nach welchen Kriterien aus dem Datenpaket sollen wir einen gemeinsamen Termin oder eine Reihenfolge vorschlagen, und wann sollen wir mehrere Möglichkeiten offenlassen?»
 
