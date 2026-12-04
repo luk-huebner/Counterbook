@@ -26,6 +26,8 @@ Ziel für den Vormittag: Zwei Fachpersonen gehen denselben fiktiven Fall durch. 
 
 ## Was wir konkret beobachten
 
+**Offene Prioritätsfrage für Samstag, 5. Dezember:** Akzeptieren Patient:innen das lokale Einlesen ihres Impfbüchleins für die Beratung, eine digitale Kopie und eine eigene App? Diese drei Entscheidungen getrennt prüfen; insbesondere freiwillige Gespräche mit älteren Erwachsenen und Personen mit unterschiedlicher digitaler Erfahrung. Papier muss eine gleichwertige Option bleiben. Keine echten Impfausweise, Gesundheitsdaten oder personenbezogenen Angaben erfassen. [Interviewleitfaden und Auswertung der offenen Hypothese](GSK_TWO_TRACK_PRODUCT_PROPOSAL.md#6-open-p0-field-research-will-patients-accept-pharmacy-led-digitisation).
+
 ### Zusätzliche Kontakte für Leitung, Praxis und saisonale Planung
 
 | Ort am Samstag | Wen ansprechen und was herausfinden |
