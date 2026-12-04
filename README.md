@@ -6,7 +6,7 @@
 
 ## Start here with your agent
 
-The team is focusing on GSK. Start with the [written case](cases/GSK.txt), the [team’s jury interview notes](research/GSK_JURY_NOTES.md) and the [booklet image evaluation plan](research/GSK_VISUAL_READER.md).
+The team is focusing on GSK and expects the sponsor slides will probably be unavailable. Start now with the [written case and scoring weights](cases/GSK.txt), the [pitch excerpts and jury interview notes](research/GSK_JURY_NOTES.md), the [booklet image evaluation plan](research/GSK_VISUAL_READER.md) and the [research and pharmacy outreach log](research/GSK_OUTREACH.md). The sponsor data pack is a separate resource. Its fictional scans and canton table are still pending inspection.
 
 1. Read the [case comparison and interview questions](research/CASE_ANALYSIS.md), then the relevant organizer text: [GSK](cases/GSK.txt), [u-blox](cases/u-blox.txt), [CST](cases/CST.txt).
 2. Read the [overnight plan, winner research and ten assignments](research/OVERNIGHT_PLAN.md). Tonight is for conversations, research, brainstorming and testing assumptions. The team plans to choose its first build on Saturday morning within its assigned case.
@@ -15,7 +15,7 @@ The team is focusing on GSK. Start with the [written case](cases/GSK.txt), the [
 
 ### Prompt to paste into a new agent chat
 
-> Read README.md and research/CASE_ANALYSIS.md first, then the official case text for my assignment. Work on this question: [insert one question]. Find the strongest evidence and the strongest objection. Label organizer requirements, mentor comments, public sources, observations and assumptions separately. Return the source, version or date for each decisive claim, what you actually checked, and one result that would change the recommendation. Use a short note on your own branch when asked to contribute to the repo. Respect the case's data conditions and ask the team before sending confidential material to an external tool.
+> Read the GSK sources linked above. Use the written brief for requirements and scoring, and the transcript and jury notes to understand the pharmacist’s workflow. Follow the outreach log to avoid duplicate requests. Investigate your assigned question and report the evidence, its source and date, what you checked, and one finding that would change your recommendation.
 
 ## Weekend logistics
 

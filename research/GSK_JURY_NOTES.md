@@ -1,5 +1,13 @@
 # GSK · Gespräch mit der Jury und nächste Interviews
 
+## Aus dem Bühnenpitch
+
+Auszüge aus der vom Team mitgeschriebenen englischen Präsentation vom 4. Dezember. Die offizielle Aufgabenstellung und die Gewichte stehen im [Falltext](../cases/GSK.txt). Das Team rechnet damit, dass die Folien wahrscheinlich nicht verteilt werden.
+
+- «it takes you a lot to find what you really need to then consult your customer.» Die Jury beschreibt Suchaufwand am Schalter. Im Interview beobachten, welche Information eine Fachperson in einem konkreten Fall nachschlagen muss.
+- «the users are really the pharmacists first because they need to be confident to then consult. Then patient second.» Für die Demo zuerst zeigen, welche Entscheidung die Fachperson anhand der Quellen treffen kann. Danach dieselben bestätigten Fakten für die Kundschaft erklären.
+- «You will get then also a booklet where we can then see if your booklet reader is working. You will get two to three questions». Die Live-Prüfung umfasst einen mitgebrachten Ausweis und zwei bis drei Fragen. Beim Probelauf einen ganzen Ausweis zurückhalten und auch eine schwer lesbare Zeile durchspielen.
+
 ## Was wir aus dem Gespräch mitnehmen
 
 Die folgenden Punkte geben die Mitschrift des Teams vom 4. Dezember 2026 wieder. Die Jury legt den Schwerpunkt auf den ersten Schritt am Apothekenschalter. Eine Fachperson soll rasch zu einer fachlich begründeten Empfehlung gelangen und diese verständlich erklären können. Die Erfahrung mit Impfberatungen kann je nach Apotheke und Impfung unterschiedlich sein. Im Interview nach einem konkreten Ablauf fragen.
