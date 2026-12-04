@@ -2,6 +2,8 @@
 
 Eight emails sent on Friday evening, 4 December 2026. A ten-minute call was offered, with a Saturday visit as an option for Zürich pharmacies. At the time of this update the team has no confirmed appointment or research data access. These are outreach attempts. Record a finding only after someone replies or an interview takes place.
 
+Later Friday evening, a ninth message went to TopPharm Apotheke Paradeplatz asking its duty pharmacist or management for five to ten minutes on Saturday morning. The proposed interview tests which patient fact the pharmacist needs first and which claim they would still look up. No appointment confirmed at the time of sending. The research data access mentioned above refers to third-party researchers; the GSK sponsor pack has arrived in full.
+
 | Recipient | Question or resource requested |
 | --- | --- |
 | Bellevue Apotheke Zürich | Walk through the fictional 55-year-old’s flu and shingles question during an Impfstatus-Check. |
