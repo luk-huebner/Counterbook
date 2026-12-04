@@ -1,5 +1,7 @@
 # Samstag, 5. Dezember 2026 · Impfberatung vor Ort
 
+**06:00 Uhr Zürcher Zeit · interne Abgabe des getesteten Interviewprototyps.** Anschliessend Übergabe und Anfahrt. Die ersten Apotheken öffnen um 08:00 Uhr. [Bereits versendete Anfragen im Wortlaut](GSK_SENT_EMAILS.md)
+
 Ziel für den Vormittag: Zwei Fachpersonen gehen denselben fiktiven Fall durch. Das Team beobachtet, was sie zuerst fragen, welche Quelle sie öffnen und welchen Schritt das Beratungsblatt tatsächlich erleichtert. Die folgenden Zeiten sind die von den Anbietern veröffentlichten Samstagszeiten. Ob die impfende Fachperson anwesend ist und Zeit für ein Gespräch hat, klärt ein Anruf. Am Freitagabend war kein Interview bestätigt.
 
 ## Karten fürs Handy

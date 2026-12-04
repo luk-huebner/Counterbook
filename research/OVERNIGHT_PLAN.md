@@ -1,6 +1,10 @@
 # Zürich overnight research plan
 
-**Rank preferences before the organizers’ cutoff. Choose the build at 08:00 Saturday, December 5, Zürich time.** Only captain Iana Govenko can update the ranking. Organizers allocate cases and the assigned case's resources then unlock. The three pasted pages do not give the cutoff. Ask Tristan when ranking closes and when allocations are announced. Once assigned, use the night to compare approaches within that case. Starting implementation at 08:00 Saturday leaves 24 hours until submission. [Participant cases](https://app.hackleague.org/events/start-hack-league-zurich-2026/cases) · [Official schedule](https://app.hackleague.org/events/start-hack-league-zurich-2026)
+**Current GSK deadline: Saturday, 5 December 2026, 06:00 Zürich time (CET).** Finish and test the first working prototype before departure for the 08:00 pharmacy opening. Use the [current team handoff](../README.md) and [field route](GSK_SATURDAY_ROUTE.md) for the overnight build and morning visits.
+
+## Earlier pre-allocation research plan
+
+The timetable below records the earlier ideation plan and has been superseded for Saturday morning.
 
 **Team preference as of Friday evening: 1. GSK, 2. u-blox, 3. CST.** The team values mentor engagement and opportunities for creativity in its first two choices. The captain records preferences in the event app. Allocation and access to sponsor packs need confirmation.
 
