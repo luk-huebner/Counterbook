@@ -14,6 +14,8 @@ The team reports it received the GSK track in the [private closing conversation]
 
 ## Start here with your agent
 
+**Open product proposal and priority field research (Saturday, 5 December):** [Two-track platform — pharmacy dashboard + patient-owned vaccination companion](research/GSK_TWO_TRACK_PRODUCT_PROPOSAL.md). Test whether patients, especially older and less digitally confident adults, consent to local booklet scanning, want a digital copy, and would use a separate app. These are separate unvalidated hypotheses; paper remains an option. See section 6 for the neutral interview script and adoption funnel. Keep the mandatory pharmacy-first prototype and no-storage constraint.
+
 **Implementation handoff:** [GSK implementation proposal — data sources, rule engine, safety, local booklet reader, uncertainty and multi-vaccine schedule optimisation](research/GSK_IMPLEMENTATION_PROPOSAL.md). Proposed specification for team review; includes direct workbook coverage audit, mathematical formulation, acceptance tests and constraints. Not a clinically validated ruleset.
 
 **Start with the [track pack analysis](research/GSK_PACK_ANALYSIS.md) and [all 21 original files, including the slides](data/GSK_Data_Pack).** The pack confirms eight mandatory vaccine groups, five fictional booklets, a 5 December assessment date, and on-device case handling. Read the [full English GSK pitch transcript as supplied by the team](cases/GSK-pitch-transcript.txt) alongside the [written case and scoring weights](cases/GSK.txt). The transcript preserves the spoken examples, repetitions and transcription errors. Use the approved case sources to verify medical and reimbursement claims.
