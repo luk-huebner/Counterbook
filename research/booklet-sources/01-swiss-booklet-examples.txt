@@ -1,0 +1,73 @@
+For your ML vision project, you need the **Swiss Impfausweis / Impfbüchlein with populated vaccination records**, not just the front cover.
+
+Switzerland has several document formats: the federal BAG vaccination booklet, cantonal versions and the international yellow WHO booklet. Your model should ideally recognize all three.&#x20;
+
+[image](https://www.google.com/s2/favicons?domain=https://info.pharmasuisse.org\&sz=32)
+
+pharmaSuisse Info
+
+
+
+## **1. Real examples with vaccination entries**
+
+[Wie sollen die Anforderungen an den Impfpass aussehen? - Audio & Podcasts - SRF](https://images.openai.com/static-rsc-4/U-c8czU0Gcb1UMuTNjlSJdlCxTWPg5tdCJfgn9-v9WKmXsziAzou3G29_x7HP3n7u-3bn0NcB_LmobCdi0o6uz9ayOPQbclrm3v2KyW9x16J95IX_SVxkE9MbaorXUj-Ahu--YcHmtkpv1lQ5MV7s18b_aDoP6W4mKLFzoQv9WI?purpose=inline)
+
+**Handwritten dates and vaccine stickers**
+
+Source: SRF
+
+[Santé en Suisse: Vers un certificat électronique de vaccination](https://images.openai.com/static-rsc-4/YEbjLrLyR2lrWW0WTRWvGErN-_hAFD4gixMAnIrwi8sXEkuVYlKAO6HW4R3ydcW0XYwkKOdjFysyW8j1i7FWDXu7uRt8_5FbUtBfzYgeZDZw39vcOZvK5q7zZNroLntNLQ31oq2JpZob_Sz4_NgOvfSj5RtrlnjzN1Go33AW_3c?purpose=inline)
+
+**Multiple vaccination records**
+
+Source: Tribune de Genève
+
+[Protection vaccinale](https://images.openai.com/static-rsc-4/Bk6Mv6WQMtyMesthRSAgCgKjBlOas5srfOj_Md2z_AwRtkqrHaPWqYVFppS4gKNaVE8RQ_IU4FOlqmOD7YhoHhFrUm-TQtSlG-e-jPV2goG8SOuy-jcsiZidkd8UBn0r3zlvdbrNo5I_eO6eU8qAdnmxnQOWomBIHXmnT3XIc0M?purpose=inline)
+
+**Vaccination entry with medical stamp**
+
+Source: pharmacieplus Switzerland
+
+[Alle Informationen zum Impfpass | SBK](https://images.openai.com/static-rsc-4/8GQ5WnchLxPd7FzdO58RWe_7Xij6ivwYfIFSYj7zkzUA42fHhTr2pUgk5EziafnrtvAbBjKygISYumbtoHleMs63wWRym0ots9mvl_eKnsQ_abbb37oHUaJOtMLHd7OBvIC-smXCjdfRwhVBkVrzlUEwe0kSEu9tjMQC3fEuvSY?purpose=inline)
+
+**Swiss national vaccination booklet**
+
+## **2. Specifically Swiss blue vaccination booklets**
+
+[Gesundheitsvorsorge | Passage Apotheke](https://images.openai.com/static-rsc-4/Qr8EQPC3kPRlSW3MSVrUBe-sIFn_jJE5ZJXjeZPbUA-_nlJMKQQKKzVSwwVxyGlIdRQs0UhA-ndUZfEJ1AN2B0oK9ogQ9vTSte8pGKNZKXXxrGV06RT8amKRnHwkjbfArN-6L5R_pf9zlXdzH0PwvUWccJipD88B_E5s8YJUHS0?purpose=inline)
+
+**Blue booklet with handwritten entries**
+
+[Amavita | Online bestellen bei der grössten Apotheke der Schweiz](https://images.openai.com/static-rsc-4/POV1vwuEAe2EuuuI0dTJFOVQdwqDc35LvGJg_-j09zH2_YVxJcVFJGAYSoS5xipiST9MxasRo-kHgFtdWW7TriR82FvtxjOzTf9RTvSYsH7xM25AxyjWDm5d-vWun0ciNT_VYboauMW3apqtDSJSyH1m0ceMDdohCmDi-Sufeq0?purpose=inline)
+
+**Official BAG document layout**
+
+## **3. Original image sources**
+
+| Source                                                                                                                                                                                            | Available material                          |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| [Swiss TPH presentation, page 7](https://www.sggg.ch/fileadmin/user_upload/Bilder/Arbeitsgemeinschaften/AGHA/Praesentationen/Reisemedizin_SGGG_Interlaken_2024.pdf?utm_source=chatgpt.com#page=7) | Filled Swiss vaccination booklets           |
+| [Wikimedia Commons](https://commons.wikimedia.org/wiki/Category:Vaccination_certificates_of_Switzerland?utm_source=chatgpt.com)                                                                   | Historical Swiss documents                  |
+| [SRF original photograph](https://download-media.srf.ch/world/image/audio/2021/03/6f927b6174a546e5a6bafe4305549063.jpg?utm_source=chatgpt.com)                                                    | Handwriting and vaccine labels              |
+| [Passage Apotheke](https://www.passageapotheke.ch/dienstleistungen/gesundheitsvorsorge/?utm_source=chatgpt.com)                                                                                   | Blue booklet with entries                   |
+| [BAG federal publications](https://www.bundespublikationen.admin.ch?utm_source=chatgpt.com)                                                                                                       | Official blank booklet, article no. 311.230 |
+
+## **4. Recommended ML annotation structure**
+
+For document recognition and information extraction, I would use the following classes:
+
+| Label              | Example (synthetic)          |
+| ------------------ | ---------------------------- |
+| `vaccination_date` | 12.05.2023                   |
+| `vaccine_name`     | Priorix                      |
+| `batch_number`     | TEST-001                     |
+| `target_disease`   | MMR                          |
+| `manufacturer`     | GSK                          |
+| `vaccine_sticker`  | Printed adhesive label       |
+| `physician_stamp`  | Stamp region                 |
+| `signature`        | Handwritten signature region |
+| `table_cell`       | Individual record cell       |
+
+For training, I would combine anonymized real photographs with clearly marked synthetic specimens, varying handwriting, lighting, rotation, perspective, blur and partially obscured entries.
+
+**Limitation:** I found publicly accessible reference photographs, but not a large, openly licensed dataset of populated Swiss vaccination booklets. The photographs above are useful for initial visual testing; their training and redistribution permissions would need to be checked.

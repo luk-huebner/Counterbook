@@ -4,6 +4,16 @@ The written brief supplies fictional scans for training and testing. The jury pl
 
 ## What the pharmacist needs to see
 
+### External research supplied by the team
+
+The original [Swiss booklet image research](booklet-sources/01-swiss-booklet-examples.txt) and [dataset and training research](booklet-sources/02-datasets-and-training.txt) predate the sponsor pack. Their relevance scores, example architectures and proposed synthetic data volumes are suggestions. Public reference photos illustrate layouts, handwriting, stamps and stickers. Training permission and entry-level labels would need separate verification.
+
+DigVacc at ZHAW and UZH is the closest Swiss research contact. UZH describes a related project aiming to establish annotated data; public access to labelled booklet images remains unverified. Our joint email asks Dr. Yanick Lukic and Dr. Phung Lang for common failure modes, an annotation scheme or a shareable fictional example. For a call, bring a question about how two people should label a legible date when its row assignment is ambiguous. A method can be applied to the supplied fictional GSK booklets without obtaining external patient records. [ZHAW](https://www.zhaw.ch/en/research/project/80857) · [UZH](https://www.ebpi.uzh.ch/en/research/public_global_health_department/group_immunity_vaccines/projects.html) · [Outreach log](GSK_OUTREACH.md)
+
+Tika Vaani documents labelled date crops and field coordinates on fixed-layout Indian cards. Its character-level accuracy cannot establish correct vaccine/date pairing in Swiss booklets. XFUND offers multilingual annotated forms for later layout research. Use these references to design tests for wrong-row assignments, expiry dates read as administration dates and correct abstention. For the hackathon, measure the local reader using the supplied fictional records. [Tika Vaani](https://github.com/Tika-Vaani-MCP-Cards/Digitization-of-MCP-Cards) · [XFUND](https://github.com/doc-analysis/XFUND)
+
+### Review at the counter
+
 For each entry, display the image region that supports the vaccine name and date. Preserve partial dates as written. Let the pharmacist correct an entry, mark it unreadable, or add an entry the reader missed. Feed confirmed facts to explicit clinical rules covering the eight mandatory vaccine groups. Missing evidence should stay visible in the consultation. The rules also use age, health situation and canton where relevant.
 
 ## First experiment with the five booklets
