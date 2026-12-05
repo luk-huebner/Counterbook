@@ -31,7 +31,7 @@ export function App() {
 function Main({ hash }: { hash: string }) {
   const [s, dispatch] = useReducer(reduce, undefined, () => { const x = initial(), hand = lastHand(); return hand ? { ...x, lang: hand.lang } : x }), [net, setNet] = useState<Status | 'key' | 'offline'>()
   const v = useMemo(() => view(s), [s]), { t } = textFor(s.lang), map = hash.startsWith('#/map'), guest = lastHand() // opened from a patient's sheet
-  const check = hash.startsWith('#/check'), me = hash.startsWith('#/me'), customer = check || me, intake = hash.startsWith('#/c/'), [bad, setBad] = useState(false)
+  const check = hash.startsWith('#/check'), me = hash.startsWith('#/me'), customer = check || me, fromCheck = map && /[?&]c=1(&|$)/.test(hash), intake = hash.startsWith('#/c/'), [bad, setBad] = useState(false)
   useEffect(() => { void status().then(setNet) }, [s.screen])
   useEffect(() => { document.documentElement.lang = s.lang; document.title = map ? t('find.title') : check ? t('check.title') : me ? t('hand.title') : t('app'); if (guest) rememberHand(guest.code, s.lang); else remember('lang', s.lang) }, [s.lang, map, check, me])
   // the customer's code from the check: the answers come with the link, nothing was sent anywhere
@@ -80,7 +80,7 @@ function Main({ hash }: { hash: string }) {
     <LangContext.Provider value={s.lang}>
       <header className="top">
         <a className="brand" href="#/"><Mark />{t('app')}</a>
-        {customer || guest
+        {customer || guest || fromCheck
           ? <nav><a href="#/check" aria-current={check ? 'page' : undefined}>{t('check.title')}</a><a href="#/me" aria-current={me ? 'page' : undefined}>{t('hand.title')}</a></nav>
           : <nav><a href="#/" aria-current={!map ? 'page' : undefined}>{t('nav.counter')}</a><a href="#/map" aria-current={map ? 'page' : undefined}>{t('nav.find')}</a></nav>}
         <div className="langs" role="group" aria-label="Sprache / Langue">{LANGS.map(l => <button key={l} type="button" aria-pressed={s.lang === l} onClick={() => set({ lang: l })}>{l.toUpperCase()}</button>)}</div>

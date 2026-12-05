@@ -9,12 +9,18 @@ import { Tag, bucketOf } from './Results.tsx'
 import { personFor } from './intake.ts'
 import { countdown, deleteDiary, doseOf, loadDiary, merge, saveDiary, type Diary } from './diary.ts'
 import { ics } from './hand.ts'
+import { checkedProfile, forgetCheck } from './Check.tsx'
 
 /** The customer's own page: last dose, next date, what is recommended. Everything is worked out on this phone. */
+/** The check just finished in this tab, shown before the person decides to keep it on the phone. */
+const fromCheck = (): Diary | undefined => { const p = checkedProfile(); return p && { v: 1, ...p, doses: [], visits: [], since: TODAY } }
+
 export function DiaryPage() {
-  const { t, say, group, short, canton } = useText(), [d, setD] = useState(loadDiary)
+  const { t, say, group, short, canton } = useText(), [saved, setSaved] = useState(loadDiary), [draft, setDraft] = useState(() => (loadDiary() ? undefined : fromCheck()))
+  const d = saved ?? draft
   const r = useMemo(() => (d?.age !== undefined && d.canton ? analyse(personFor({ age: d.age, sex: d.sex, canton: d.canton, facts: d.facts ?? {} }, TODAY, d.doses.map(doseOf))) : undefined), [d])
-  const put = (x: Diary) => { saveDiary(x); setD(x) }
+  // nothing is written to the phone before the person agrees
+  const put = (x: Diary) => { if (!saved && !confirm(t('diary.saveAsk'))) return; saveDiary(x); setSaved(x); setDraft(undefined) }
   if (!d) return (
     <main className="paper diary">
       <section className="hero calm"><h2 className="calm-title">{t('hand.title')}</h2><p className="names">{t('diary.empty')}</p><a className="button go" href="#/check"><Icon name="check" />{t('home.meStart')}</a></section>
@@ -50,7 +56,7 @@ export function DiaryPage() {
           <h2>{t('diary.dueNow')}</h2>
           <p className="big"><b className="num">{now.length}</b><span>{t('hero.count', { n: now.length })}</span></p>
           <p className="names">{now.map(g => short(g.group)).join(', ')}</p>
-          <a className="button go" href={`#/map?v=${now[0].group}`}><Icon name="pin" />{t('hand.map')}</a>
+          <a className="button go" href={`#/map?v=${now[0].group}&c=1`}><Icon name="pin" />{t('hand.map')}</a>
         </section>
       ) : (
         <section className="hero calm">
@@ -58,6 +64,13 @@ export function DiaryPage() {
           <p className="calm-title">{later[0] ? `${short(later[0].group)}, ${t('pay.from', { date: fmt(later[0].due.from!) })}` : r ? t('hero.allSet') : t('diary.noHealth')}</p>
           {later[0] && <p className="names">{(c => t(c.key, { n: c.n }))(countdown(TODAY, later[0].due.from!))}</p>}
           {canRemind && <><button type="button" className="go" onClick={remind}><Icon name="calendar" />{t('diary.remind')}</button><p className="from">{t('diary.remindHint')}</p></>}
+        </section>
+      )}
+
+      {!saved && (
+        <section className="draft">
+          <p><Icon name="alert" size={18} /><span>{t('diary.draft')}</span></p>
+          <button type="button" className="primary" onClick={() => put(d)}><Icon name="phone" size={18} />{t('check.save')}</button>
         </section>
       )}
 
@@ -90,8 +103,8 @@ export function DiaryPage() {
         <a className="button" href="#/check">{t('diary.recheck')}</a>
       </section>
 
-      <p className="where">{t('diary.where')}</p>
-      <button type="button" className="delete" onClick={() => { if (confirm(t('diary.deleteAsk'))) { deleteDiary(); setD(undefined) } }}><Icon name="trash" size={18} />{t('diary.delete')}</button>
+      {saved && <p className="where">{t('diary.where')}</p>}
+      <button type="button" className="delete" onClick={() => { if (confirm(t('diary.deleteAsk'))) { deleteDiary(); forgetCheck(); setSaved(undefined); setDraft(undefined) } }}><Icon name="trash" size={18} />{t('diary.delete')}</button>
     </main>
   )
 }

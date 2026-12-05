@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import QR from 'qrcode'
-import { analyse, applies, FACT, FACTS, GROUPS, type Canton, type Facts, type GroupId, type GroupResult } from '../engine/index.ts'
+import { analyse, applies, CANTONS, FACT, FACTS, GROUPS, type Canton, type Facts, type GroupId, type GroupResult } from '../engine/index.ts'
 import type { Fact } from '../engine/facts.ts'
 import type { MsgKey } from '../i18n/engine.ts'
 import { OWN, TODAY } from './state.ts'
@@ -11,6 +11,7 @@ import { Tag, bucketOf, payLabel } from './Results.tsx'
 import { packIntake, personFor } from './intake.ts'
 import { loadDiary, merge, saveDiary } from './diary.ts'
 import { shareLink } from './net.ts'
+import { Sources } from './Source.tsx'
 
 const ORDER = ['immune', 'heart', 'lung', 'organs', 'life'] as const
 type Step = 'want' | 'age' | 'sex' | 'canton' | 'gate' | 'facts' | 'ticks' | 'chickenpox' | 'allergy' | 'result'
@@ -33,9 +34,32 @@ function factsFor(a: Answers): Facts {
   return facts
 }
 
+/** Pharmacies vaccinate from 16: the cantons' table and, for the insurance, the KLV. Younger people go to the doctor. */
+const MIN_AGE = 16
+
+// The answers stay in this tab while the person looks at the map or at "Meine Impfungen", and go when the tab is closed.
+const KEY = 'counterbook-check'
+interface Saved { a: Answers; step: Step }
+function loadSaved(): Saved | undefined {
+  try {
+    const x = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Saved | null
+    const a = x?.a
+    if (!a || !Array.isArray(a.want) || !a.chosen || typeof a.chosen !== 'object' || !CANTONS.includes(a.canton) || (a.age !== undefined && a.age < MIN_AGE) || !stepsFor(a).includes(x.step)) return undefined
+    return x
+  } catch { return undefined }
+}
+const keep = (x?: Saved) => { try { if (x) sessionStorage.setItem(KEY, JSON.stringify(x)); else sessionStorage.removeItem(KEY) } catch { /* private mode */ } }
+export const forgetCheck = () => keep()
+/** The finished check of this tab, so that "Meine Impfungen" can show it before the person decides to keep it. */
+export function checkedProfile() {
+  const x = loadSaved()
+  return x?.step === 'result' && x.a.age !== undefined ? { age: x.a.age, sex: sexOf(x.a), canton: x.a.canton, facts: factsFor(x.a) } : undefined
+}
+
 export function Check({ pharmacy, lan, access }: { pharmacy: Canton; lan: string[]; access: string }) {
-  const { t } = useText()
-  const [a, setA] = useState<Answers>({ want: [], chosen: {}, canton: pharmacy }), [step, setStep] = useState<Step>('want')
+  const { t } = useText(), fresh = (): Answers => ({ want: [], chosen: {}, canton: pharmacy })
+  const [a, setA] = useState<Answers>(() => loadSaved()?.a ?? fresh()), [step, setStep] = useState<Step>(() => loadSaved()?.step ?? 'want')
+  useEffect(() => keep({ a, step }), [a, step])
   const steps = stepsFor(a), i = steps.indexOf(step), asked = steps.length - 1
   const to = (s: Step) => { setStep(s); scrollTo(0, 0) }
   /** Takes the answer and goes on; the list of questions may change with it. */
@@ -64,7 +88,7 @@ export function Check({ pharmacy, lan, access }: { pharmacy: Canton; lan: string
       {step === 'ticks' && <Ask q={t('ask.ticks')} hint={t('ask.ticksHint')} options={[['no', t('no')], ['yes', t('yes')]]} value={a.ticks} onPick={ticks => answer({ ticks })} />}
       {step === 'chickenpox' && <Ask q={t('ask.chickenpox')} options={[['yes', t('yes')], ['never', t('no')], ['unknown', t('check.unsure')]]} value={a.chickenpox} onPick={chickenpox => answer({ chickenpox })} />}
       {step === 'allergy' && <Ask q={t('safety.allergy')} options={[['no', t('no')], ['yes', t('yes')]]} value={a.allergy} onPick={allergy => answer({ allergy })} />}
-      {step === 'result' && <Result a={a} lan={lan} access={access} onAgain={() => { setA({ want: [], chosen: {}, canton: pharmacy }); to('want') }} />}
+      {step === 'result' && <Result a={a} lan={lan} access={access} onAgain={() => { setA(fresh()); to('want') }} />}
       {step !== 'result' && <p className="where private"><Icon name="check" size={16} />{t('check.private')}</p>}
     </main>
   )
@@ -91,14 +115,17 @@ function Want({ a, onDone }: { a: Answers; onDone: (w: GroupId[]) => void }) {
 }
 
 function Age({ a, onDone }: { a: Answers; onDone: (n: number) => void }) {
-  const { t } = useText(), [text, setText] = useState(a.age === undefined ? '' : String(a.age)), ref = useRef<HTMLInputElement>(null)
-  const n = Number(text), ok = /^\d{1,3}$/.test(text.trim()) && n >= 1 && n <= 110
+  const { t } = useText(), [text, setText] = useState(a.age === undefined ? '' : String(a.age)), [tried, setTried] = useState(false), ref = useRef<HTMLInputElement>(null)
+  const n = Number(text), number = /^\d{1,3}$/.test(text) && n >= 1 && n <= 110
+  // "1" may still become "18": a single digit is only refused once the person goes on
+  const young = number && n < MIN_AGE, refuse = young && (tried || text.length > 1)
   useEffect(() => { ref.current?.focus() }, [])
   return (
-    <form className="q-screen" onSubmit={e => { e.preventDefault(); if (ok) onDone(n) }}>
+    <form className="q-screen" onSubmit={e => { e.preventDefault(); if (young) setTried(true); else if (number) onDone(n) }}>
       <h1><label htmlFor="age">{t('check.age')}</label></h1><p className="hint">{t('check.ageHint')}</p>
-      <div className="age-in"><input id="age" ref={ref} className="num" inputMode="numeric" autoComplete="off" maxLength={3} value={text} onChange={e => setText(e.target.value.replace(/\D/g, ''))} /><span>{t('check.years')}</span></div>
-      <button type="submit" className="primary go-on" disabled={!ok}>{t('start.go')}</button>
+      <div className="age-in"><input id="age" ref={ref} className="num" inputMode="numeric" autoComplete="off" maxLength={3} value={text} aria-invalid={refuse || undefined} aria-describedby={refuse ? 'young' : undefined} onChange={e => { setText(e.target.value.replace(/\D/g, '')); setTried(false) }} /><span>{t('check.years')}</span></div>
+      {refuse && <div id="young" className="warn young" role="alert"><Icon name="alert" size={18} /><div><p>{t('check.under16')}</p><Sources inline list={[{ id: 'under16' }]} /></div></div>}
+      <button type="submit" className="primary go-on" disabled={!number || refuse}>{t('start.go')}</button>
     </form>
   )
 }
@@ -171,7 +198,7 @@ function Result({ a, lan, access, onAgain }: { a: Answers; lan: string[]; access
         <h2>{t('check.result')}</h2>
         {rec.length ? <><p className="big"><b className="num">{rec.length}</b><span>{t('check.fit', { n: rec.length })}</span></p><p className="names">{rec.map(g => short(g.group)).join(', ')}</p></>
           : <p className="calm-title">{t('check.none')}</p>}
-        <a className="button go" href={`#/map${rec[0] ? `?v=${rec[0].group}` : ''}`}><Icon name="pin" />{t('hand.map')}</a>
+        <a className="button go" href={`#/map?${rec[0] ? `v=${rec[0].group}&` : ''}c=1`}><Icon name="pin" />{t('hand.map')}</a>
       </div>
       {rec.some(g => g.due.notes.some(n => n.k === 'note.noRecord')) && <p className="intake-note"><Icon name="book" size={20} /><span>{t('check.booklet')}</span></p>}
       {r.stop.map(m => <p key={m.k} className="warn big-warn"><Icon name="alert" /><span>{say(m)} {t('check.stop')}</span></p>)}
