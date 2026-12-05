@@ -4,6 +4,7 @@ import { CANTONS, type Canton } from '../engine/index.ts'
 import { typedBirth, type Action, type State, type View } from './state.ts'
 import { Colon, useText } from './text.tsx'
 import { Crop } from './Photo.tsx'
+import { Icon } from './icons.tsx'
 
 export function CantonSelect({ value, onChange, empty, id, label }: { value?: Canton; onChange: (c: Canton | undefined) => void; empty?: string; id?: string; label?: string }) {
   const { canton } = useText()
@@ -31,10 +32,11 @@ export function BirthInput({ value, approx, visit, onChange, id }: { value?: str
 }
 
 export function PersonCard({ s, v, dispatch }: { s: State; v: View; dispatch: (a: Action) => void }) {
-  const { t } = useText(), id = useId()
-  const set = (value: Parameters<typeof dispatch>[0] extends infer _ ? State['person'] : never) => dispatch({ do: 'person', value })
+  const { t, canton } = useText(), id = useId(), [edit, setEdit] = useState(false)
+  const set = (value: State['person']) => dispatch({ do: 'person', value })
   const p = v.reading?.person, photoOf = (page?: number) => (page === undefined ? undefined : s.photos.filter(x => x.raw)[page])
-  const b = p?.boxes.birth, home = p?.boxes.address2
+  const b = p?.boxes.birth, home = p?.boxes.address2, fields = edit || !v.birth
+  const line = [v.age !== undefined && t('person.years', { n: v.age }), v.birth && !v.approx && fmt(v.birth), v.sex && t(`person.${v.sex}`), v.residence && `${t('person.home')} ${canton(v.residence)}`].filter(Boolean).join(' · ')
   return (
     <section className="card person">
       <h2 className="sr">{t('person')}</h2>
@@ -42,7 +44,8 @@ export function PersonCard({ s, v, dispatch }: { s: State; v: View; dispatch: (a
         <input className="name" aria-label={t('person.first')} placeholder={t('person.first')} value={v.firstName} onChange={e => set({ firstName: e.target.value })} autoComplete="off" />
         <input className="name" aria-label={t('person.name')} placeholder={t('person.name')} value={v.name} onChange={e => set({ name: e.target.value })} autoComplete="off" />
       </div>
-      <dl className="fields">
+      {v.birth && <p className="line num">{line}{' '}<button type="button" className="link" aria-expanded={fields} onClick={() => setEdit(!edit)}>{t('person.edit')}</button></p>}
+      {fields && <dl className="fields">
         <div className={v.birth ? '' : 'need'}>
           <dt><label htmlFor={`${id}b`}>{v.birth ? t('person.birth') : t('start.age')}</label></dt>
           <dd><BirthInput id={`${id}b`} value={v.birth} approx={v.approx} visit={s.visit} onChange={(birth, approx) => set({ birth, approx })} />{v.age !== undefined && <span className="age">{t('person.years', { n: v.age })}</span>}</dd>
@@ -55,7 +58,7 @@ export function PersonCard({ s, v, dispatch }: { s: State; v: View; dispatch: (a
           <dt><label htmlFor={`${id}c`}>{t('person.home')}</label></dt>
           <dd><CantonSelect id={`${id}c`} value={v.residence} empty={t('person.unknown')} onChange={residence => residence && set({ residence })} />{p?.place && !s.person.residence && <small>{p.place}</small>}</dd>
         </div>
-      </dl>
+      </dl>}
       {p && !v.birthSure && (
         <div className="ask-birth">
           <p><b>{t('person.birth')}<Colon /></b> {t('person.check')}</p>
@@ -64,7 +67,7 @@ export function PersonCard({ s, v, dispatch }: { s: State; v: View; dispatch: (a
         </div>
       )}
       {p && !v.residenceSure && home && p.place && <div className="ask-birth"><p><b>{t('person.home')}<Colon /></b> {t('person.check')}</p><Crop photo={photoOf(home.page)} box={home.box} pad={0.4} /></div>}
-      {(p?.allergies || p?.remarks) && <p className="written"><b>{t('person.written')}<Colon /></b> {[p.allergies && t('person.allergies', { x: p.allergies }), p.remarks].filter(Boolean).join(' · ')}</p>}
+      {(p?.allergies || p?.remarks) && <p className="written"><Icon name="alert" size={18} /><span><b>{t('person.written')}<Colon /></b> {[p.allergies && t('person.allergies', { x: p.allergies }), p.remarks].filter(Boolean).join(' · ')}</span></p>}
     </section>
   )
 }

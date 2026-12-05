@@ -6,7 +6,7 @@ import { PRODUCT_SOURCE, productsFor } from '../data/products.ts'
 import { OWN, type Action, type State, type View } from './state.ts'
 import { Colon, useText } from './text.tsx'
 import { Icon, type IconName } from './icons.tsx'
-import { Disagree, Sources, uniqueCites, useCiteName } from './Source.tsx'
+import { Disagree, Sources, uniqueCites } from './Source.tsx'
 
 export const needed = (d: Due) => d.status === 'booster' || d.status === 'catchup'
 export type Bucket = 'due' | 'later' | 'info' | 'ok' | 'none'
@@ -17,6 +17,7 @@ export function stampOf(d: Due, visit: string): { key: UiKey; tone: string } {
   return { key: b === 'later' ? 'status.later' : b === 'info' && d.headline.k === 'head.entry' ? 'status.unsure' : b === 'info' && d.headline.k === 'head.zosterActive' ? 'status.wait' : `status.${b}`, tone: b }
 }
 const HERE: Record<Verdict, IconName> = { yes: 'check', check: 'alert', order: 'alert', doctor: 'cross' }
+const byFrom = (a: { due: Due }, c: { due: Due }) => ((a.due.from ?? '') < (c.due.from ?? '') ? -1 : 1)
 
 /** What today's customer needs to know about the bill in three words. */
 export function payLabel(p: Payment, date: string): UiKey {
@@ -24,76 +25,116 @@ export function payLabel(p: Payment, date: string): UiKey {
   return date < REFORM && now === 'order' && p.later === 'covered' ? 'pay.orderLater' : `pay.${now}`
 }
 
+/** The status as a word with an icon: "Heute", "ab 8.12.2026", "Angaben fehlen", "Aktuell". */
+export function Tag({ d, visit }: { d: Due; visit: string }) {
+  const { t } = useText(), b = bucketOf(d, visit), stamp = stampOf(d, visit)
+  if (b === 'due') return <span className="tag now">{d.status === 'catchup' && !d.seasonal ? t('status.catchup') : t('plan.today')}</span>
+  if (b === 'later') return <span className="tag later"><Icon name="clock" size={16} /><span className="num">{t('pay.from', { date: fmt(d.from!) })}</span></span>
+  if (b === 'info') return <span className="tag check"><Icon name="help" size={16} />{t(stamp.key)}</span>
+  if (b === 'ok') return <span className="tag ok"><Icon name="check" size={16} />{t('status.ok')}</span>
+  return <span className="tag none">{t('status.none')}</span>
+}
+
+/** The answer at a glance: how many vaccinations are due today, and which. Stops and open questions are never hidden. */
+export function Hero({ s, v }: { s: State; v: View }) {
+  const { t, say, short } = useText(), r = v.result!
+  const of = (b: Bucket) => r.groups.filter(g => bucketOf(g.due, s.visit) === b)
+  const due = of('due'), later = of('later').sort(byFrom), open = of('info'), next = later[0]
+  const here = due.filter(g => g.permission.verdict === 'yes' || g.permission.verdict === 'check').length
+  return (
+    <section className={due.length ? 'hero' : 'hero calm'} aria-live="polite">
+      {due.length > 0 ? <>
+        <h2>{t('hero.today')}</h2>
+        <p className="big"><b className="num">{due.length}</b><span>{t('hero.count', { n: due.length })}</span></p>
+        <p className="names">{due.map(g => short(g.group)).join(', ')}</p>
+      </> : <>
+        <h2 className="calm-title">{t('hero.none')}</h2>
+        <p className="names">{next ? t('hero.next', { name: short(next.group), date: fmt(next.due.from!) }) : !open.length && t('hero.allSet')}</p>
+      </>}
+      <ul className="facts">
+        {due.length > 0 && <li><Icon name="check" size={18} />{t('sum.here', { n: here })}</li>}
+        {due.length > 0 && later.length > 0 && <li><Icon name="clock" size={18} />{t('sum.later', { n: later.length })}</li>}
+        {open.length > 0 && <li className="open"><Icon name="help" size={18} />{t('hero.open', { n: open.length })}</li>}
+        {r.stop.map(m => <li key={m.k} className="stop"><Icon name="alert" size={18} />{say(m)}</li>)}
+      </ul>
+    </section>
+  )
+}
+
 export function Results({ s, v, dispatch }: { s: State; v: View; dispatch: (a: Action) => void }) {
-  const { t, say } = useText(), r = v.result!
-  const [open, setOpen] = useState<Set<string>>(new Set())
+  const { t, say, short } = useText(), r = v.result!
+  const [open, setOpen] = useState<Set<string>>(new Set()), [more, setMore] = useState(false), [waiting, setWaiting] = useState(false)
   useEffect(() => { if (s.focus.length) setOpen(new Set([s.focus[0]])) }, [s.focus])
   const toggle = (g: string) => setOpen(o => { const n = new Set(o); if (!n.delete(g)) n.add(g); return n })
   const asked = r.groups.filter(g => s.focus.includes(g.group)), rest = r.groups.filter(g => !s.focus.includes(g.group))
-  const of = (b: Bucket) => rest.filter(g => bucketOf(g.due, s.visit) === b).sort((a, c) => ((a.due.from ?? '') < (c.due.from ?? '') ? -1 : 1))
-  const sections: [UiKey, GroupResult[]][] = [['sec.asked', asked], ['sec.due', of('due')], ['sec.later', of('later')], ['sec.info', of('info')], ['sec.ok', of('ok')], ['sec.none', of('none')]]
-  const all = (b: Bucket) => r.groups.filter(g => bucketOf(g.due, s.visit) === b), due = all('due')
-  const here = due.filter(g => g.permission.verdict === 'yes' || g.permission.verdict === 'check').length
+  const of = (b: Bucket) => rest.filter(g => bucketOf(g.due, s.visit) === b).sort(byFrom)
+  // everything that only waits for the questions above shares one line
+  const depends = of('info').filter(g => g.due.headline.k === 'head.depends'), fold = depends.length > 1 && !waiting
+  const main = [...asked, ...of('due'), ...of('later'), ...of('info').filter(g => !fold || !depends.includes(g))], ok = of('ok'), none = of('none')
+  const extras = r.extras.filter(e => e.due.status !== 'none')
+  const row = (g: GroupResult) => <Row key={g.group} g={g} s={s} v={v} open={open.has(g.group)} onToggle={() => toggle(g.group)} dispatch={dispatch} asked={s.focus.includes(g.group)} />
   return (
-    <section className="results" id="result">
-      <header className="sum">
-        <h2>{t('result.title')}</h2>
-        <p>
-          <b>{t('sum.due', { n: due.length })}</b>{due.length > 0 && <>, {t('sum.here', { n: here })}</>}
-          {all('later').length > 0 && <> · {t('sum.later', { n: all('later').length })}</>}
-          {all('info').length > 0 && <> · <b className="openish">{t('sum.info', { n: all('info').length })}</b></>}
-          {all('ok').length > 0 && <> · {t('sum.ok', { n: all('ok').length })}</>}
-        </p>
-      </header>
-      {r.stop.map(m => <p key={m.k} className="warn big-warn"><Icon name="alert" /><span>{say(m)}</span></p>)}
-      <div className="table">
-        <div className="head" aria-hidden="true"><span>{t('plan.include')}</span><span>{t('col.vaccine')}</span><span>{t('col.status')}</span><span>{t('col.here')}</span><span>{t('col.pay')}</span><span /></div>
-        {sections.map(([key, list]) => list.length > 0 && (
-          <div key={key} className={`part ${key.slice(4)}`}>
-            <h3>{t(key)}</h3>
-            {list.map(g => <Row key={g.group} g={g} s={s} v={v} open={open.has(g.group)} onToggle={() => toggle(g.group)} dispatch={dispatch} asked={key === 'sec.asked'} />)}
-          </div>
-        ))}
-      </div>
-      <Extras list={r.extras} s={s} open={open} toggle={toggle} />
+    <section className="card results" id="result">
+      <header><h2>{t('list.title')}</h2></header>
+      <div className="rows">{main.map(row)}</div>
+      {fold && <button type="button" className="fold waiting" aria-expanded={false} onClick={() => setWaiting(true)}><Icon name="help" /><span><b>{say(depends[0].due.headline)}<Colon /></b> {depends.map(g => short(g.group)).join(', ')}</span><Icon name="down" /></button>}
+      {ok.length + none.length + extras.length > 0 && (
+        <div className="quiet">
+          {more ? <>{ok.map(row)}{none.map(row)}<Extras list={extras} s={s} open={open} toggle={toggle} /></> : (
+            <button type="button" className="fold" aria-expanded={false} onClick={() => setMore(true)}>
+              <span>
+                {ok.length > 0 && <span><b>{t('status.ok')}<Colon /></b> {ok.map(g => short(g.group)).join(', ')}</span>}
+                {none.length > 0 && <span><b>{t('status.none')}<Colon /></b> {none.map(g => short(g.group)).join(', ')}</span>}
+                {extras.length > 0 && <span><b>{t('extras.title')}<Colon /></b> {extras.map(e => short(e.group)).join(', ')}</span>}
+              </span>
+              <Icon name="down" />
+            </button>
+          )}
+          {more && <button type="button" className="link fewer" onClick={() => setMore(false)}>{t('list.hide')}</button>}
+        </div>
+      )}
+      <p className="law">{t('decides')}</p>
     </section>
   )
 }
 
 function Row({ g, s, v, open, onToggle, dispatch, asked }: { g: GroupResult; s: State; v: View; open: boolean; onToggle: () => void; dispatch: (a: Action) => void; asked: boolean }) {
-  const { t, say, group } = useText(), name = useCiteName()
-  const d = g.due, b = bucketOf(d, s.visit), stamp = stampOf(d, s.visit), plannable = b === 'due' || b === 'later'
-  const tell = plannable || (asked && b !== 'ok') || d.headline.k === 'head.onRequest'
-  const canPlan = plannable && (g.permission.verdict === 'yes' || g.permission.verdict === 'check')
+  const { t, say, group } = useText()
+  const d = g.due, b = bucketOf(d, s.visit), plannable = b === 'due' || b === 'later', verdict = g.permission.verdict
+  const tell = plannable || (asked && b !== 'ok' && b !== 'info') || d.headline.k === 'head.onRequest'
+  const skipped = plannable && (verdict === 'yes' || verdict === 'check') && s.skip.includes(g.group)
+  const conflict = d.conflicts.length + g.permission.conflicts.length > 0, unsure = g.doubts.length > 0 && stampOf(d, s.visit).key !== 'status.unsure'
   return (
-    <article className={`row ${b}${open ? ' is-open' : ''}${s.skip.includes(g.group) && canPlan ? ' skipped' : ''}`} id={`g-${g.group}`}>
-      <div className="line">
-        {canPlan ? <label className="pick" title={t('plan.include')}><input type="checkbox" checked={!s.skip.includes(g.group)} onChange={() => dispatch({ do: 'skip', group: g.group })} /><span className="sr">{t('plan.include')}: {group(g.group)}</span></label> : <span className="pick" />}
-        <button type="button" className="main" aria-expanded={open} aria-controls={`d-${g.group}`} onClick={onToggle}>
-          <span className="what">
-            <b>{group(g.group)}</b>
-            <span className="headline">{say(d.headline)}</span>
-            {plannable && d.give && <span className="give">{say(d.give)}</span>}
-            <span className="cite">{uniqueCites(d.cites).slice(0, 1).map(name).join(' · ')}<u>{t(`detail.${open ? 'hide' : 'show'}${d.calc.length ? 'Calc' : 'Why'}`)}</u></span>
-          </span>
-          <span className={`stamp ${stamp.tone}`}>{t(stamp.key)}</span>
-          <span className={`here ${g.permission.verdict}`}>{tell && <><Icon name={HERE[g.permission.verdict]} size={18} />{t(`here.${g.permission.verdict}`)}</>}</span>
-          <span className="pay">{tell && t(payLabel(g.payment, b === 'later' ? d.from! : s.visit))}</span>
-          <Icon name="down" />
-        </button>
-      </div>
-      {open && <Detail g={g} s={s} v={v} />}
+    <article className={`row ${b}${open ? ' is-open' : ''}${skipped ? ' skipped' : ''}`} id={`g-${g.group}`}>
+      <button type="button" className="main" aria-expanded={open} aria-controls={`d-${g.group}`} onClick={onToggle}>
+        <span className="nm">{group(g.group)}</span>
+        <Tag d={d} visit={s.visit} />
+        <Icon name="down" />
+        <span className="sub">
+          {tell && <span className={`here ${verdict}`}><Icon name={HERE[verdict]} size={16} />{t(`here.${verdict}`)}</span>}
+          {tell && <span className="pay">{t(payLabel(g.payment, b === 'later' ? d.from! : s.visit))}</span>}
+          {b === 'info' && <span className="miss">{say(d.headline)}</span>}
+          {asked && !tell && b !== 'info' && <span>{say(d.headline)}</span>}
+          {b === 'ok' && !asked && d.from && <span className="num">{t('list.nextFrom', { date: fmt(d.from) })}</span>}
+          {unsure && <span className="flag"><Icon name="help" size={16} />{t('status.unsure')}</span>}
+          {conflict && <span className="flag"><Icon name="alert" size={16} />{t('detail.conflict')}</span>}
+          {skipped && <span className="flag off">{t('row.skipped')}</span>}
+        </span>
+      </button>
+      {open && <Detail g={g} s={s} v={v} dispatch={dispatch} />}
     </article>
   )
 }
 
-function Detail({ g, s, v }: { g: GroupResult; s: State; v: View }) {
+function Detail({ g, s, v, dispatch }: { g: GroupResult; s: State; v: View; dispatch: (a: Action) => void }) {
   const { t, say } = useText(), d = g.due, b = bucketOf(d, s.visit)
   const products = (b === 'due' || b === 'later' || d.headline.k === 'head.onRequest' || b === 'info') && d.want ? productsFor(d.want, v.age!) : []
   const used = new Set<string>(), fresh = (list: Cite[]) => uniqueCites(list).filter(c => { const k = JSON.stringify(c); if (used.has(k)) return false; used.add(k); return true })
   const dueCites = fresh(d.cites), hereCites = fresh(g.permission.cites), payCites = fresh(g.payment.cites)
+  const canPlan = (b === 'due' || b === 'later') && (g.permission.verdict === 'yes' || g.permission.verdict === 'check'), skipped = s.skip.includes(g.group)
   return (
     <div className="detail" id={`d-${g.group}`}>
+      <p className="headline">{say(d.headline)}{(b === 'due' || b === 'later') && d.give && <span className="give"> · {say(d.give)}</span>}</p>
       <Missing g={g} v={v} />
       <div className="cols">
         <div>
@@ -122,6 +163,7 @@ function Detail({ g, s, v }: { g: GroupResult; s: State; v: View }) {
           <p className="where">{t('detail.supplyNote', { date: PRODUCT_SOURCE.date })}</p>
         </details>
       )}
+      {canPlan && <button type="button" className="skip" onClick={() => dispatch({ do: 'skip', group: g.group })}>{t(skipped ? 'plan.include' : 'plan.exclude')}</button>}
     </div>
   )
 }
@@ -140,18 +182,19 @@ function Missing({ g, v }: { g: Pick<GroupResult, 'blocking' | 'doubts' | 'due'>
 }
 
 function Extras({ list, s, open, toggle }: { list: ExtraResult[]; s: State; open: Set<string>; toggle: (g: string) => void }) {
-  const { t, say, group } = useText(), show = list.filter(e => e.due.status !== 'none')
-  if (!show.length) return null
+  const { t, say, group } = useText()
+  if (!list.length) return null
   return (
     <div className="extras">
       <h3>{t('extras.title')}</h3><p className="where">{t('extras.note')}</p>
-      {show.map(e => {
-        const stamp = stampOf(e.due, s.visit), on = open.has(e.group)
+      {list.map(e => {
+        const on = open.has(e.group)
         return (
           <article key={e.group} className={`row ${bucketOf(e.due, s.visit)}${on ? ' is-open' : ''}`}>
-            <div className="line"><span className="pick" /><button type="button" className="main" aria-expanded={on} onClick={() => toggle(e.group)}>
-              <span className="what"><b>{group(e.group)}</b><span className="headline">{say(e.due.headline)}</span></span><span className={`stamp ${stamp.tone}`}>{t(stamp.key)}</span><span className="here" /><span className="pay" /><Icon name="down" />
-            </button></div>
+            <button type="button" className="main" aria-expanded={on} onClick={() => toggle(e.group)}>
+              <span className="nm">{group(e.group)}</span><Tag d={e.due} visit={s.visit} /><Icon name="down" />
+              <span className="sub"><span>{say(e.due.headline)}</span></span>
+            </button>
             {on && <div className="detail">
               {e.due.why.length > 0 && <><h4>{t('detail.why')}</h4><ul>{e.due.why.map((m, i) => <li key={i}>{say(m)}</li>)}</ul></>}
               {e.due.calc.length > 0 && <table className="calc"><tbody>{e.due.calc.map((c, i) => <tr key={i}><th scope="row">{say(c.label)}</th><td className="num">{say(c.value)}</td></tr>)}</tbody></table>}

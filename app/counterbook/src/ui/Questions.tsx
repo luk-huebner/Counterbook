@@ -14,9 +14,11 @@ type Ask = (typeof ORDER)[number]
 const label = (id: string, option?: string) => ({ k: (option ? `fact.${id}.${option}` : `fact.${id}`) as MsgKey })
 
 export function Questions({ s, v, dispatch }: { s: State; v: View; dispatch: (a: Action) => void }) {
-  const { t, say, short } = useText(), r = v.result!
+  const { t, say, short } = useText(), r = v.result!, [split, setSplit] = useState(false)
   const open = new Map(r.questions.map(q => [q.fact, q]))
   const changed = (ids: string[]) => { const set = new Set<GroupId | ExtraId>(); for (const id of ids) { const q = open.get(id); q?.changes.forEach(g => set.add(g)); if (!q?.changes.length) q?.extras.forEach(g => set.add(g)) } return [...set] }
+  // long lists of vaccines are noise: three names and the rest as a number
+  const effect = (ids: string[]) => { const names = changed(ids).map(short); return names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', ') }
   const rows = ORDER.map(group => {
     const facts = FACTS.filter(f => f.group === group && !OWN.includes(f.id) && applies(f, v.age!, v.sex))
     const chosen = facts.filter(f => s.facts[f.id] && s.facts[f.id] !== 'no')
@@ -24,30 +26,47 @@ export function Questions({ s, v, dispatch }: { s: State; v: View; dispatch: (a:
     return { group, facts, chosen, waiting, isOpen: s.openGroups.includes(group), allNo: facts.length > 0 && facts.every(f => s.facts[f.id] === 'no') }
   })
   const own = OWN.filter(id => applies(FACT[id], v.age!, v.sex) && (open.has(id) || s.facts[id] !== undefined))
-  const left = rows.filter(x => x.waiting.length && !x.isOpen).length + own.filter(id => s.facts[id] === undefined).length
+  const asking = rows.filter(x => x.waiting.length && !x.isOpen && !x.chosen.length && !x.allNo)
+  const left = asking.length + own.filter(id => s.facts[id] === undefined).length
+  // most people have none of it: one question first, the single ones only after "yes"
+  const gate = !split && asking.length > 1 && !s.openGroups.length && !rows.some(x => x.chosen.length || x.allNo)
+  const healthy = !split && !gate && !asking.length && rows.filter(x => x.allNo).length > 1 && !s.openGroups.length && !rows.some(x => x.chosen.length)
   return (
     <section className="card questions">
-      <header><h2>{t('ask.title')}</h2>{left > 0 && <span className="count num">{t('ask.open', { n: left })}</span>}</header>
-      {rows.map(x => (x.isOpen ? <Open key={x.group} group={x.group} facts={x.facts} s={s} dispatch={dispatch} /> : x.chosen.length || x.allNo ? (
+      <header><h2>{t('ask.title')}</h2>{left > 0 && <span className="count num">{t('ask.open', { n: gate ? 1 + own.filter(id => s.facts[id] === undefined).length : left })}</span>}</header>
+      {gate ? (
+        <div className="q gate">
+          <p>{t('ask.gate')}<small>{t(v.sex !== 'm' && v.age! >= 16 && v.age! <= 55 ? 'ask.gateHintF' : 'ask.gateHint')}</small><small className="effect">{t('ask.changes', { list: effect(asking.flatMap(x => x.waiting.map(f => f.id))) })}</small></p>
+          <span className="yesno">
+            <button type="button" onClick={() => dispatch({ do: 'allNo' })}>{t('ask.gateNo')}</button>
+            <button type="button" onClick={() => setSplit(true)}>{t('ask.gateYes')}</button>
+          </span>
+        </div>
+      ) : healthy ? (
+        <div className="q done">
+          <p>{t('ask.gateDone')}</p>
+          <span className="answer">{t('no')}<button type="button" className="link" onClick={() => setSplit(true)}>{t('ask.change')}</button></span>
+        </div>
+      ) : rows.map(x => (x.isOpen ? <Open key={x.group} group={x.group} facts={x.facts} s={s} dispatch={dispatch} /> : x.chosen.length || x.allNo ? (
         <div key={x.group} className="q done">
           <p>{x.allNo ? t(`ask.${x.group}`) : x.chosen.map(f => say(label(f.id, s.facts[f.id]))).join(' · ')}</p>
           <span className="answer">{x.allNo && t('no')}<button type="button" className="link" onClick={() => dispatch({ do: 'set', value: { openGroups: [...s.openGroups, x.group] } })}>{t('ask.change')}</button></span>
         </div>
       ) : x.waiting.length ? (
         <div key={x.group} className="q">
-          <p>{t(`ask.${x.group}`)}<small>{hint(x.group, v, t)}</small><small className="effect">{t('ask.changes', { list: changed(x.waiting.map(f => f.id)).map(short).join(', ') })}</small></p>
+          <p>{t(`ask.${x.group}`)}<small>{hint(x.group, v, t)}</small><small className="effect">{t('ask.changes', { list: effect(x.waiting.map(f => f.id)) })}</small></p>
           <span className="yesno">
             <button type="button" onClick={() => dispatch({ do: 'group', group: x.group, answer: 'no' })}>{t('no')}</button>
             <button type="button" onClick={() => dispatch({ do: 'group', group: x.group, answer: 'yes' })}>{t('yes')}</button>
           </span>
         </div>
       ) : null))}
-      {rows.filter(x => x.waiting.length && !x.isOpen).length > 1 && <button type="button" className="all-no" onClick={() => dispatch({ do: 'allNo' })}>{t('ask.allNo')}</button>}
+      {!gate && asking.length > 1 && <button type="button" className="all-no" onClick={() => dispatch({ do: 'allNo' })}>{t('ask.allNo')}</button>}
       {own.map(id => {
-        const yes = 'yes', no = id === 'chickenpox' ? 'never' : 'no', a = s.facts[id], effect = changed([id]).map(short).join(', ')
+        const yes = 'yes', no = id === 'chickenpox' ? 'never' : 'no', a = s.facts[id], what = effect([id])
         return (
           <div key={id} className={a === undefined ? 'q' : 'q done'}>
-            <p>{t(id === 'ticks' ? 'ask.ticks' : 'ask.chickenpox')}{a === undefined && id === 'ticks' && <small>{t('ask.ticksHint')}</small>}{a === undefined && effect && <small className="effect">{t('ask.changes', { list: effect })}</small>}</p>
+            <p>{t(id === 'ticks' ? 'ask.ticks' : 'ask.chickenpox')}{a === undefined && id === 'ticks' && <small>{t('ask.ticksHint')}</small>}{a === undefined && what && <small className="effect">{t('ask.changes', { list: what })}</small>}</p>
             <span className="yesno">
               <button type="button" aria-pressed={a === no} onClick={() => dispatch({ do: 'facts', value: { [id]: no } })}>{t('no')}</button>
               <button type="button" aria-pressed={a === yes} onClick={() => dispatch({ do: 'facts', value: { [id]: yes } })}>{t('yes')}</button>

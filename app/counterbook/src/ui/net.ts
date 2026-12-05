@@ -35,3 +35,10 @@ export async function samplePhoto(name: string): Promise<Blob> {
   if (!r.ok) throw new Error(String(r.status))
   return r.blob()
 }
+
+/** A link another phone can open: from this Mac the address in the local network, through the private internet link with its key. */
+export function shareLink(hash: string, lan: string[], access: string): string {
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), base = local && lan[0] ? `http://${lan[0]}:${location.port}` : location.origin
+  const k = access || key, q = !local && k ? `?k=${encodeURIComponent(k)}` : ''
+  return `${base}${location.pathname}${q}${hash}`
+}

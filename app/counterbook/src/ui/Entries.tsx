@@ -87,7 +87,7 @@ export function Entries({ s, v, dispatch }: { s: State; v: View; dispatch: (a: A
         </div>
       ))}
       <div className="foot">
-        {booklet && v.rows.length > 0 && <button type="button" className="link" aria-expanded={all} onClick={() => setAll(!all)}>{t(all ? 'entries.hide' : 'entries.show')}</button>}
+        {booklet && v.rows.length > 0 && <button type="button" className={all ? 'link' : 'all'} aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('entries.hide') : <>{t('entries.all', { n: v.rows.length })}<Icon name="down" size={18} /></>}</button>}
         {!adding && <button type="button" className="link" onClick={() => setAdding(true)}><Icon name="plus" size={16} />{t('entries.add')}</button>}
       </div>
       {adding && <Add s={s} v={v} onAdd={dose => dispatch({ do: 'add', dose })} onClose={() => setAdding(false)} />}

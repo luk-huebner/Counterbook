@@ -46,6 +46,12 @@ Useful questions to type: `Kundin, 55, Diabetes, fragt nach Grippe und Gürtelro
 
 The patient gets a page through a QR code. The result travels inside the link, without name or date of birth, and is stored nowhere. If the app was opened through a private internet link with a key, the QR code carries that key, so the patient’s phone can open the page too.
 
+## The customer's side
+
+- **Impf-Check** (`#/check`): one question per screen, about six in all: what interests the person, age, sex, canton, a single question about illnesses and situations, ticks, allergy. The same rules as at the counter give "likely suitable", with the reason and who pays. It ends with a QR code for the pharmacy: the answers travel inside the link, without a name.
+- **At the counter**: the pharmacist scans that code (with the phone's camera app, or in the app where the browser can read codes). The consultation opens with age, canton and health filled in, marked as taken from the check. Today's vaccinations can be marked "given today"; the billing card shows what the insurance pays (art. 12a KLV: no deductible, the co-payment stays; until 31.12.2026 only with a doctor's order) and says that nothing is sent to an insurer.
+- **Meine Impfungen** (`#/me`): the patient page can save today's vaccinations and the next dates on the person's phone. The page shows the last dose, the next date with a countdown, what is recommended (for information), and a calendar file that reminds 7 days and 1 day before. Everything stays in this browser (`localStorage`), only after the person agrees, and "Alles löschen" removes it.
+
 ## Where things are
 
 | Folder | Contents |
@@ -65,6 +71,7 @@ npm test
 - Swiss vaccination plan 2026, insurance reference document of 1 January 2027, commentary on the insurance change, RSV bulletin 2026 (all BAG), pharmaSuisse overview of 11 November 2026 and the organisers' cantonal table. The organisers' pack is internal: keep it and this app's cantonal data within the team.
 - Pharmacies: © OpenStreetMap contributors, ODbL, as of 4 December 2026. Opening hours and phone numbers are as complete as OpenStreetMap is.
 - Map: © swisstopo.
+- Font: Hanken Grotesk, SIL Open Font License 1.1 (`src/fonts/LICENSE-hanken-grotesk.txt`).
 - Product names and national supply status: viavac. Ask them before using the list beyond the hackathon.
 
 ## Known limits

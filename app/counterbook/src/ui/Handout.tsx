@@ -5,11 +5,12 @@ import { fmt } from '../engine/dates.ts'
 import { LANGS, REFORM, type GroupId, type Lang, type Plan } from '../engine/index.ts'
 import type { PassageId } from '../data/passages.ts'
 import type { UiKey } from '../i18n/index.ts'
-import type { State, View } from './state.ts'
+import { TODAY, type State, type View } from './state.ts'
 import { Colon, LangContext, textFor, useText } from './text.tsx'
-import { Icon } from './icons.tsx'
+import { Icon, Mark } from './icons.tsx'
 import { Sources } from './Source.tsx'
 import { calendar, lastHand, makeHand, pack, rememberHand, unpack, type Hand, type HandItem } from './hand.ts'
+import { loadDiary, merge, saveDiary } from './diary.ts'
 
 const LANG_NAMES: Record<Lang, string> = { de: 'Deutsch', fr: 'Français', en: 'English' }
 
@@ -20,17 +21,17 @@ export function HandDialog({ s, v, plan, lan, access, onClose }: { s: State; v: 
   useEffect(() => { ref.current?.showModal() }, [])
   useEffect(() => {
     let off = false
-    void pack(makeHand(v.result!.groups, plan, s.skip, lang, s.pharmacy, s.visit)).then(code => {
+    void pack(makeHand(v.result!.groups, plan, s.skip, lang, s.pharmacy, s.visit, s.given)).then(code => {
       if (off) return
       // a phone cannot open "localhost", so the code carries the address of this machine in the local network
       const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), base = local && lan[0] ? `http://${lan[0]}:${location.port}` : location.origin
       // opened through a tunnel or from another device, the phone needs the same key as this screen, or it only sees "Private demo."
       const k = access || accessKey(), path = `${location.pathname}#/p/${code}`, key = !local && k ? `?k=${encodeURIComponent(k)}` : ''
       setLink(path)
-      if (canvas.current) void QR.toCanvas(canvas.current, `${base}${location.pathname}${key}#/p/${code}`, { errorCorrectionLevel: 'L', margin: 2, width: 360, color: { dark: '#142f3e', light: '#ffffff' } })
+      if (canvas.current) void QR.toCanvas(canvas.current, `${base}${location.pathname}${key}#/p/${code}`, { errorCorrectionLevel: 'L', margin: 2, width: 360, color: { dark: '#0A1713', light: '#ffffff' } })
     })
     return () => { off = true }
-  }, [lang, v.result, plan, s.skip, s.pharmacy, s.visit, lan, access])
+  }, [lang, v.result, plan, s.skip, s.pharmacy, s.visit, s.given, lan, access])
   return (
     <dialog ref={ref} className="hand-dialog" onClose={onClose} onClick={e => e.target === ref.current && ref.current?.close()}>
       <button type="button" className="close" onClick={() => ref.current?.close()} aria-label={t('close')}><Icon name="cross" /></button>
@@ -63,20 +64,32 @@ function Page({ h, lang, setLang }: { h: Hand; lang: Lang; setLang: (l: Lang) =>
     const a = document.createElement('a')
     a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })); a.download = 'impfungen.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000)
   }
-  const coming = [...part('due'), ...part('later')], wanted = coming.filter(i => i.verdict !== 'doctor').map(i => i.group)
+  const given = h.given ?? [], coming = [...part('due'), ...part('later')], wanted = coming.filter(i => i.verdict !== 'doctor' && !given.includes(i.group)).map(i => i.group), now = part('due').filter(i => !given.includes(i.group))
+  // the person keeps it on this phone: what was given today and the next dates, nothing else
+  const keep = () => {
+    if (!confirm(t('diary.saveAsk'))) return
+    saveDiary(merge(loadDiary(), { canton: h.canton, doses: given.map(g => ({ group: g, date: h.visit, by: 'pharmacy' as const })), visits: h.visits.filter(v => v.date > h.visit) }, TODAY))
+    location.hash = '#/me'
+  }
   const times = (g: GroupId) => h.visits.filter(v => v.groups.includes(g)).length
+  const month = new Intl.DateTimeFormat(`${lang}-CH`, { month: 'short', year: 'numeric' })
   return (
     <main className="paper">
-      <div className="paper-top"><div className="seg" role="group">{LANGS.map(l => <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}>{LANG_NAMES[l]}</button>)}</div></div>
-      <h1>{t('hand.title')}</h1>
-      <p className="where">{t('hand.from', { date: fmt(h.visit), canton: canton(h.canton) })}</p>
+      <div className="paper-top"><h1 className="brand"><Mark size={32} />{t('hand.title')}</h1><div className="seg" role="group">{LANGS.map(l => <button key={l} type="button" aria-pressed={lang === l} aria-label={LANG_NAMES[l]} onClick={() => setLang(l)}>{l.toUpperCase()}</button>)}</div></div>
+      <section className={now.length ? 'hero' : 'hero calm'}>
+        {given.length > 0 && <p className="given-today"><Icon name="check" size={20} /><span><b>{t('hand.given')}<Colon /></b> {given.map(g => x.group(g)).join(', ')}</span></p>}
+        {now.length > 0 ? <p className="big"><b className="num">{now.length}</b><span>{t('hand.count', { n: now.length })}</span></p> : <h2 className="calm-title">{t('hand.calm')}</h2>}
+        {now.length > 0 && <p className="names">{now.map(i => x.group(i.group)).join(', ')}</p>}
+        <p className="from">{t('hand.from', { date: fmt(h.visit), canton: canton(h.canton) })}</p>
+        <a className="button go" href={`#/map${wanted.length ? `?v=${wanted[0]}` : ''}`}><Icon name="pin" size={20} />{t('hand.map')}</a>
+      </section>
       {h.visits.length > 0 && (
         <section className="dates">
           <h2>{t('hand.visits')}</h2>
           <ol>{h.visits.map((v, n) => (
             <li key={n}>
-              <b>{v.date <= h.visit ? t('plan.today') : t('hand.fromDate', { date: fmt(v.date) })}</b>
-              <span>{v.groups.map(g => x.group(g) + (times(g) > 1 ? ` (${t('hand.of', { i: h.visits.slice(0, n + 1).filter(o => o.groups.includes(g)).length, n: times(g) })})` : '')).join(', ')}</span>
+              {v.date <= h.visit ? <span className="cal today">{t('plan.today')}</span> : <span className="cal num"><b>{Number(v.date.slice(8, 10))}</b>{month.format(new Date(`${v.date}T12:00:00`))}</span>}
+              <span>{v.date > h.visit && <small>{t('hand.fromDate', { date: fmt(v.date) })}</small>}{v.groups.map(g => x.group(g) + (times(g) > 1 ? ` (${t('hand.of', { i: h.visits.slice(0, n + 1).filter(o => o.groups.includes(g)).length, n: times(g) })})` : '')).join(', ')}</span>
             </li>
           ))}</ol>
           {h.visits.some(v => v.date > h.visit) && <button type="button" onClick={save}><Icon name="calendar" size={18} />{t('hand.calendar')}</button>}
@@ -95,7 +108,7 @@ function Page({ h, lang, setLang }: { h: Hand; lang: Lang; setLang: (l: Lang) =>
         </section>
       )}
       <div className="paper-do">
-        <a className="button" href={`#/map${wanted.length ? `?v=${wanted[0]}` : ''}`}><Icon name="pin" size={18} />{t('hand.map')}</a>
+        <button type="button" className="primary" onClick={keep}><Icon name="calendar" size={18} />{t('hand.save')}</button>
         <button type="button" onClick={() => print()}><Icon name="print" size={18} />{t('hand.print')}</button>
       </div>
       <p>{t('hand.bring')}</p>

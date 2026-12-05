@@ -5,10 +5,14 @@ import { readPhoto, samplePhoto, status, type Status } from './net.ts'
 import { matching, prepare } from './photo.ts'
 import { LangContext, textFor } from './text.tsx'
 import { CantonSelect } from './Person.tsx'
+import { Icon, Mark } from './icons.tsx'
 import { Start } from './Start.tsx'
 import { Sheet } from './Sheet.tsx'
 import { HandPage } from './Handout.tsx'
+import { Check } from './Check.tsx'
+import { DiaryPage } from './Diary.tsx'
 import { lastHand, rememberHand } from './hand.ts'
+import { birthFor, unpackIntake } from './intake.ts'
 
 const Finder = lazy(() => import('./Finder.tsx'))
 
@@ -27,8 +31,22 @@ export function App() {
 function Main({ hash }: { hash: string }) {
   const [s, dispatch] = useReducer(reduce, undefined, () => { const x = initial(), hand = lastHand(); return hand ? { ...x, lang: hand.lang } : x }), [net, setNet] = useState<Status | 'key' | 'offline'>()
   const v = useMemo(() => view(s), [s]), { t } = textFor(s.lang), map = hash.startsWith('#/map'), guest = lastHand() // opened from a patient's sheet
+  const check = hash.startsWith('#/check'), me = hash.startsWith('#/me'), customer = check || me, intake = hash.startsWith('#/c/'), [bad, setBad] = useState(false)
   useEffect(() => { void status().then(setNet) }, [s.screen])
-  useEffect(() => { document.documentElement.lang = s.lang; document.title = map ? t('find.title') : t('app'); if (guest) rememberHand(guest.code, s.lang); else remember('lang', s.lang) }, [s.lang, map])
+  useEffect(() => { document.documentElement.lang = s.lang; document.title = map ? t('find.title') : check ? t('check.title') : me ? t('hand.title') : t('app'); if (guest) rememberHand(guest.code, s.lang); else remember('lang', s.lang) }, [s.lang, map, check, me])
+  // the customer's code from the check: the answers come with the link, nothing was sent anywhere
+  useEffect(() => {
+    if (!intake) return
+    let off = false
+    setBad(false)
+    void unpackIntake(hash.slice(4)).then(x => {
+      if (off) return
+      if (!x) { setBad(true); return }
+      dispatch({ do: 'intake', value: { birth: birthFor(x.age, s.visit), sex: x.sex, residence: x.canton, facts: x.facts, focus: x.want } })
+      location.replace('#/')
+    })
+    return () => { off = true }
+  }, [hash])
   useEffect(() => { remember('canton', s.pharmacy) }, [s.pharmacy])
 
   const here = useRef(s.photos)
@@ -61,18 +79,23 @@ function Main({ hash }: { hash: string }) {
   return (
     <LangContext.Provider value={s.lang}>
       <header className="top">
-        {guest ? <span className="brand">{t('app')}</span> : <a className="brand" href="#/">{t('app')}</a>}
-        <nav hidden={!!guest}><a href="#/" aria-current={!map ? 'page' : undefined}>{t('nav.counter')}</a><a href="#/map" aria-current={map ? 'page' : undefined}>{t('nav.find')}</a></nav>
+        <a className="brand" href="#/"><Mark />{t('app')}</a>
+        {customer || guest
+          ? <nav><a href="#/check" aria-current={check ? 'page' : undefined}>{t('check.title')}</a><a href="#/me" aria-current={me ? 'page' : undefined}>{t('hand.title')}</a></nav>
+          : <nav><a href="#/" aria-current={!map ? 'page' : undefined}>{t('nav.counter')}</a><a href="#/map" aria-current={map ? 'page' : undefined}>{t('nav.find')}</a></nav>}
         <div className="langs" role="group" aria-label="Sprache / Langue">{LANGS.map(l => <button key={l} type="button" aria-pressed={s.lang === l} onClick={() => set({ lang: l })}>{l.toUpperCase()}</button>)}</div>
       </header>
-      {!map && (
+      {!map && !customer && !intake && (
         <div className="bar">
-          <label>{t('pharmacy')} <CantonSelect value={s.pharmacy} onChange={c => c && set({ pharmacy: c })} /></label>
-          <label>{t('visit')} <input type="date" className="num" value={s.visit} min="2026-01-01" max="2027-12-31" onChange={e => /^20\d\d-\d\d-\d\d$/.test(e.target.value) && set({ visit: e.target.value })} /></label>
-          {s.screen === 'sheet' && <button type="button" className="new" title={t('newPersonHint')} onClick={() => { dispatch({ do: 'new' }); scrollTo(0, 0) }}>{t('newPerson')}</button>}
+          <label><span className="bar-label">{t('pharmacy')}</span> <CantonSelect value={s.pharmacy} onChange={c => c && set({ pharmacy: c })} /></label>
+          <label><span className="bar-label">{t('visit')}</span> <input type="date" className="num" value={s.visit} min="2026-01-01" max="2027-12-31" onChange={e => /^20\d\d-\d\d-\d\d$/.test(e.target.value) && set({ visit: e.target.value })} /></label>
+          {s.screen === 'sheet' && <button type="button" className="new" title={t('newPersonHint')} aria-label={t('newPerson')} onClick={() => { dispatch({ do: 'new' }); scrollTo(0, 0) }}><Icon name="plus" size={20} /><span className="long">{t('newPerson')}</span></button>}
         </div>
       )}
       {map ? <Suspense fallback={<p className="wait"><span className="spinner" /></p>}><Finder hash={hash} s={s} /></Suspense>
+        : check ? <Check pharmacy={s.pharmacy} lan={typeof net === 'object' ? net.lan : []} access={typeof net === 'object' ? net.key : ''} />
+        : me ? <DiaryPage />
+        : intake ? (bad ? <main className="start"><p className="warn"><Icon name="alert" size={18} /><span>{t('intake.bad')}</span></p><a className="button" href="#/">{t('back')}</a></main> : <p className="wait"><span className="spinner" /></p>)
         : s.screen === 'start' ? <Start s={s} dispatch={dispatch} net={net} onFiles={add} onSample={samples} />
           : <Sheet s={s} v={v} dispatch={dispatch} net={net} onFiles={add} onRetry={retry} />}
     </LangContext.Provider>

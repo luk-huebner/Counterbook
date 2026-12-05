@@ -36,13 +36,17 @@ export interface State {
   asked?: { text: string; rest: string[]; outside: Asked['outside'] }
   /** Vaccinations the pharmacist took out of the plan. */
   skip: GroupId[]
+  /** Given at this visit; the customer's phone can keep them. */
+  given: GroupId[]
+  /** Age, canton and health came from the customer's own check. */
+  intake?: boolean
 }
 
 const remembered = <T extends string>(k: string, ok: (v: string) => boolean, other: T): T => { try { const v = localStorage.getItem(k); return v && ok(v) ? (v as T) : other } catch { return other } }
 export const remember = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
 
-const person = (): Pick<State, 'screen' | 'record' | 'photos' | 'startedAt' | 'seconds' | 'complete' | 'person' | 'edits' | 'added' | 'facts' | 'openGroups' | 'expand' | 'focus' | 'asked' | 'skip'> =>
-  ({ screen: 'start', record: 'none', photos: [], startedAt: 0, seconds: undefined, complete: false, person: {}, edits: {}, added: [], facts: {}, openGroups: [], expand: [], focus: [], asked: undefined, skip: [] })
+const person = (): Pick<State, 'screen' | 'record' | 'photos' | 'startedAt' | 'seconds' | 'complete' | 'person' | 'edits' | 'added' | 'facts' | 'openGroups' | 'expand' | 'focus' | 'asked' | 'skip' | 'given' | 'intake'> =>
+  ({ screen: 'start', record: 'none', photos: [], startedAt: 0, seconds: undefined, complete: false, person: {}, edits: {}, added: [], facts: {}, openGroups: [], expand: [], focus: [], asked: undefined, skip: [], given: [], intake: undefined })
 export const initial = (): State => ({
   lang: remembered('lang', v => ['de', 'fr', 'en'].includes(v), navigator.language.startsWith('fr') ? 'fr' : navigator.language.startsWith('de') ? 'de' : 'en'),
   pharmacy: remembered('canton', v => /^[A-Z]{2}$/.test(v), 'ZH'), visit: TODAY, ...person(),
@@ -62,6 +66,8 @@ export type Action =
   | { do: 'allNo' }
   | { do: 'ask'; text: string; asked: Asked }
   | { do: 'skip'; group: GroupId }
+  | { do: 'given'; group: GroupId }
+  | { do: 'intake'; value: { birth: Iso; sex?: 'f' | 'm'; residence: Canton; facts: Facts; focus: GroupId[] } }
   | { do: 'new' }
 
 export function reduce(s: State, a: Action): State {
@@ -104,6 +110,8 @@ export function reduce(s: State, a: Action): State {
       }
     }
     case 'skip': return { ...s, skip: s.skip.includes(a.group) ? s.skip.filter(g => g !== a.group) : [...s.skip, a.group] }
+    case 'given': return { ...s, given: s.given.includes(a.group) ? s.given.filter(g => g !== a.group) : [...s.given, a.group] }
+    case 'intake': { const v = a.value; return { ...s, ...person(), screen: 'sheet', record: 'none', person: { birth: v.birth, approx: true, sex: v.sex, residence: v.residence }, facts: v.facts, focus: v.focus, intake: true } }
     case 'new': {
       for (const p of s.photos) if (p.view) URL.revokeObjectURL(p.view)
       cache = undefined; forgetReadings()

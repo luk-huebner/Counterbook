@@ -20,8 +20,15 @@ const PATHS = {
   qr: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z',
   trash: 'M5 7h14M9 7V4h6v3M7 7l1 13h8l1-13M10.500 11v5M13.500 11v5',
   back: 'M19 12H5M11 6l-6 6 6 6',
+  clock: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM12 7.5V12l3 2',
+  help: 'M12 20.5a8.5 8.5 0 1 0 0-17 8.5 8.5 0 0 0 0 17zM9.6 9.7a2.5 2.5 0 1 1 3.4 2.3c-.7.3-1 .8-1 1.5v.5M12 16.6v.3',
+  arrow: 'M5 12h14M13 6l6 6-6 6',
 } as const
 export type IconName = keyof typeof PATHS
 export const Icon = ({ name, size = 20 }: { name: IconName; size?: number }) => (
   <svg className="icon" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={PATHS[name]} /></svg>
+)
+/** The app's mark: an open booklet with a tick. */
+export const Mark = ({ size = 36 }: { size?: number }) => (
+  <svg className="mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0A1713" /><path d="M7 9.5h8v13H7zM17 9.5h8v13h-8z" fill="#fff" /><path d="M9.3 13.2h3.4M9.3 16h3.4M9.3 18.8h3.4" stroke="#0A1713" strokeWidth="1.3" /><path d="M18.9 16.4l2 2 3.2-4.3" fill="none" stroke="#29A37C" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" /></svg>
 )
