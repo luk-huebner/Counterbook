@@ -6,7 +6,7 @@ import { checkedOn, gateOf, questionRows, ready, safetyLeft, signatureOf } from 
 import { INFO } from '../src/ui/About.tsx'
 import { entriesOf, linesOf } from '../src/ui/history.ts'
 import { makeHand, pack, unpack, zip } from '../src/ui/hand.ts'
-import { fromCustomer, initial, reduce, view, type Photo, type Row } from '../src/ui/state.ts'
+import { applyEdit, fromCustomer, initial, needsReview, reduce, view, type Photo, type Row } from '../src/ui/state.ts'
 
 const OWN = ['ticks', 'chickenpox', 'tetanusSaid']
 const allNo = (x: Facts = {}): Facts => ({ ...Object.fromEntries(FACTS.filter(f => f.group !== 'safety' && !OWN.includes(f.id)).map(f => [f.id, 'no'])), ...x })
@@ -47,7 +47,7 @@ describe('the check before the sheet goes to the person', () => {
     return s
   }
   test('not ready while anything from the profile is unconfirmed or the person is not confirmed', () => {
-    const s = intake({ drugs: 'cortisone' }), g = gateOf(s, view(s), true)
+    const s = intake({ drugs: 'cortisone' }), g = gateOf(s, view(s))
     expect(g.health).toBe(false)
     expect(g.person).toBe(false)
     expect(ready(g)).toBe(false)
@@ -55,7 +55,7 @@ describe('the check before the sheet goes to the person', () => {
   test('ready once everything is settled; the questions before the injection include immune system and pregnancy', () => {
     const s = reduce(settled(), { do: 'set', value: { personOk: true } }), v = view(s)
     expect(safetyLeft(s, v)).toEqual([])
-    expect(gateOf(s, v, true)).toEqual({ person: true, entries: true, health: true, safety: true })
+    expect(gateOf(s, v)).toEqual({ person: true, entries: true, health: true, safety: true, scans: true })
     expect(safetyLeft({ ...s, facts: { ...s.facts, pregnancy: undefined as unknown as string } }, v)).toEqual(['pregnancy'])
   })
   test('a change after the check takes the check back', () => {
@@ -64,6 +64,52 @@ describe('the check before the sheet goes to the person', () => {
     expect(checkedOn(s, view(s))).toBe('2026-12-05')
     s = reduce(s, { do: 'facts', value: { bleeding: 'yes' } })
     expect(checkedOn(s, view(s))).toBeUndefined()
+  })
+  test('a completed consultation cannot release an unreadable row or an unfinished scan', () => {
+    const s = { ...settled(), personOk: true }
+    const before = view(s)
+    expect(ready(gateOf(s, before))).toBe(true)
+    const dose: Dose = { id: 'book1', dates: [], precision: 'range', antigens: [], label: 'Illegible', from: 'phone' }
+    const withRow = reduce(s, { do: 'add', dose })
+    expect(gateOf(withRow, view(withRow)).entries).toBe(false)
+    const excluded = reduce(withRow, { do: 'edit', id: dose.id, value: { excluded: true } })
+    expect(gateOf(excluded, view(excluded)).entries).toBe(true)
+    const failed = { ...s, photos: [{ id: 1, status: 'failed' as const }] }
+    expect(gateOf(failed, view(failed)).scans).toBe(false)
+    const flagged = { ...before, reading: { entries: [], sections: [], blurred: [0], empty: [], loose: [] } }
+    expect(gateOf(s, flagged).scans).toBe(false)
+    expect(gateOf({ ...s, scansOk: true }, flagged).scans).toBe(true)
+    const stopped = reduce(s, { do: 'facts', value: { allergy: 'yes' } })
+    expect(ready(gateOf(stopped, view(stopped)))).toBe(false)
+  })
+
+  test('a generic confirmation keeps ambiguous dates open until one is explicitly chosen', () => {
+    const box = { x: 0, y: 0, w: 1, h: 1 }
+    const entry = {
+      id: 'photo1t0', page: 0, section: 'dtp' as const, dateLevel: 'check' as const, nameLevel: 'sure' as const,
+      dose: { id: 'photo1t0', dates: ['2020-12-05', '2021-12-05'], precision: 'day', antigens: ['T'], label: 'Tetanus' } satisfies Dose,
+      dateOptions: [], nameOptions: [], rawDates: [], rawVaccine: '', notes: [], box: { row: box, date: box, vaccine: box },
+    }
+    expect(needsReview(applyEdit(entry, { confirmed: true }))).toBe(true)
+    const corrected = applyEdit(entry, { dates: ['2021-12-05'], precision: 'day' })
+    expect(needsReview(corrected)).toBe(false)
+    expect(corrected.dose.dates).toEqual(['2021-12-05'])
+  })
+
+  test('correcting a phone scan updates the same row and invalidates an approved handout', () => {
+    const dose: Dose = { id: 'book1', dates: ['2020-12-05'], precision: 'day', antigens: ['T'], label: 'Tetanus', from: 'phone', photo: 1, reported: true, unsure: true }
+    let s = { ...settled(), personOk: true, added: [dose] }
+    expect(gateOf(s, view(s)).entries).toBe(false)
+    s = reduce(s, { do: 'edit', id: dose.id, value: { dates: ['2021-12-05'], antigens: ['T'], reported: false, confirmed: true } })
+    const v = view(s)
+    expect(v.rows).toHaveLength(1)
+    expect(v.rows[0].dose).toMatchObject({ id: 'book1', photo: 1, dates: ['2021-12-05'], unsure: false })
+    expect(gateOf(s, v).entries).toBe(true)
+    s = { ...s, approved: signatureOf(s, v) }
+    expect(checkedOn(s, v)).toBe(s.visit)
+    const next = reduce(s, { do: 'set', value: { pharmacy: 'GE' } })
+    expect(checkedOn(next, view(next))).toBeUndefined()
+    expect(checkedOn({ ...s, personOk: false }, v)).toBeUndefined()
   })
   test('the person\'s sheet carries the day of the check; an older code without it stays readable', async () => {
     const s = settled(), v = view(s), hand = makeHand(v.result!.groups, undefined, [], 'de', 'ZH', '2026-12-05', [], '2026-12-05')
