@@ -1,0 +1,5 @@
+# Counterbook agent instructions
+
+Read the [live implementation tracker](research/COUNTERBOOK_IMPLEMENTATION_TRACKER.md) before any Counterbook task. It is the canonical requirements, open gaps and verification status for the latest team decisions. Follow its agent maintenance protocol: inspect latest branch/HEAD and actual source/tests, claim assigned work, update each affected row and verification log before handoff, and never mark DONE without acceptance evidence. Check for work already completed by another agent before implementing. Preserve completed rows; reopen regressions. Do not force-push or overwrite teammates. If read-only, send exact proposed tracker updates to the coordinator.
+
+Pharmacy-first, fictional data only, on-device processing, no retained patient data, no unauthorized sponsor material outside the private team repo. Keep patient-owned exports separate from application storage; sponsor clarification gates new intake/history exports. Core accuracy/safety takes priority. No clinical diagnosis or unverified definitive recommendations. Follow existing task-specific permissions; this file is not authorization to bypass them.

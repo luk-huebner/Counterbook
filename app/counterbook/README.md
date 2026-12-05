@@ -4,6 +4,10 @@ A counter assistant for Swiss pharmacies: photograph a vaccination booklet, or t
 
 **Fictional data only. No medical advice: the pharmacist decides.**
 
+## Live implementation tracker
+
+Before changing the application, read [agent instructions](../../AGENTS.md) and the [canonical live implementation tracker](../../research/COUNTERBOOK_IMPLEMENTATION_TRACKER.md). The descriptions below reflect the existing baseline, not approved future behavior; privacy conflicts and portable-record gaps are tracked there. Update status and verification evidence after each task.
+
 ## Start
 
 You need a Mac with Node 22.12 or newer (`node -v`) and Apple's command line tools (`xcode-select --install`), because the booklet reader uses the text recognition built into macOS.
