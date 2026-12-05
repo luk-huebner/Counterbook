@@ -1,0 +1,70 @@
+import { useEffect, useId, useState } from 'react'
+import { fmt } from '../engine/dates.ts'
+import { CANTONS, type Canton } from '../engine/index.ts'
+import { typedBirth, type Action, type State, type View } from './state.ts'
+import { Colon, useText } from './text.tsx'
+import { Crop } from './Photo.tsx'
+
+export function CantonSelect({ value, onChange, empty, id, label }: { value?: Canton; onChange: (c: Canton | undefined) => void; empty?: string; id?: string; label?: string }) {
+  const { canton } = useText()
+  const list = [...CANTONS].sort((a, b) => canton(a).localeCompare(canton(b)))
+  return (
+    <select id={id} aria-label={label} value={value ?? ''} onChange={e => onChange((e.target.value || undefined) as Canton | undefined)}>
+      {empty !== undefined && <option value="">{empty}</option>}
+      {list.map(c => <option key={c} value={c}>{canton(c)}</option>)}
+    </select>
+  )
+}
+
+export function BirthInput({ value, approx, visit, onChange, id }: { value?: string; approx: boolean; visit: string; onChange: (b: string, approx: boolean) => void; id?: string }) {
+  const { t } = useText()
+  const shown = value && !approx ? fmt(value) : ''
+  const [text, setText] = useState(shown), [bad, setBad] = useState(false)
+  useEffect(() => { setText(shown); setBad(false) }, [shown])
+  const take = () => {
+    if (!text.trim()) { setText(shown); return }
+    const b = typedBirth(text, visit)
+    setBad(!b)
+    if (b && (b.birth !== value || b.approx !== approx)) onChange(b.birth, b.approx)
+  }
+  return <input id={id} className="num" inputMode="text" autoComplete="off" value={text} placeholder={approx ? t('person.approx') : t('start.ageHint')} aria-invalid={bad || undefined} onChange={e => setText(e.target.value)} onBlur={take} onKeyDown={e => e.key === 'Enter' && (e.currentTarget.blur(), e.preventDefault())} />
+}
+
+export function PersonCard({ s, v, dispatch }: { s: State; v: View; dispatch: (a: Action) => void }) {
+  const { t } = useText(), id = useId()
+  const set = (value: Parameters<typeof dispatch>[0] extends infer _ ? State['person'] : never) => dispatch({ do: 'person', value })
+  const p = v.reading?.person, photoOf = (page?: number) => (page === undefined ? undefined : s.photos.filter(x => x.raw)[page])
+  const b = p?.boxes.birth, home = p?.boxes.address2
+  return (
+    <section className="card person">
+      <h2 className="sr">{t('person')}</h2>
+      <div className="who">
+        <input className="name" aria-label={t('person.first')} placeholder={t('person.first')} value={v.firstName} onChange={e => set({ firstName: e.target.value })} autoComplete="off" />
+        <input className="name" aria-label={t('person.name')} placeholder={t('person.name')} value={v.name} onChange={e => set({ name: e.target.value })} autoComplete="off" />
+      </div>
+      <dl className="fields">
+        <div className={v.birth ? '' : 'need'}>
+          <dt><label htmlFor={`${id}b`}>{v.birth ? t('person.birth') : t('start.age')}</label></dt>
+          <dd><BirthInput id={`${id}b`} value={v.birth} approx={v.approx} visit={s.visit} onChange={(birth, approx) => set({ birth, approx })} />{v.age !== undefined && <span className="age">{t('person.years', { n: v.age })}</span>}</dd>
+        </div>
+        <div>
+          <dt>{t('person.sex')}</dt>
+          <dd><span className="seg" role="group" aria-label={t('person.sex')}>{(['f', 'm'] as const).map(x => <button key={x} type="button" aria-pressed={v.sex === x} onClick={() => set({ sex: x })}>{t(`person.${x}`)}</button>)}</span></dd>
+        </div>
+        <div>
+          <dt><label htmlFor={`${id}c`}>{t('person.home')}</label></dt>
+          <dd><CantonSelect id={`${id}c`} value={v.residence} empty={t('person.unknown')} onChange={residence => residence && set({ residence })} />{p?.place && !s.person.residence && <small>{p.place}</small>}</dd>
+        </div>
+      </dl>
+      {p && !v.birthSure && (
+        <div className="ask-birth">
+          <p><b>{t('person.birth')}<Colon /></b> {t('person.check')}</p>
+          {b && <Crop photo={photoOf(b.page)} box={b.box} pad={0.5} />}
+          <div className="chips">{v.birthOptions.map(x => <button key={x} type="button" className="chip num" onClick={() => set({ birth: x, approx: false })}>{fmt(x)}</button>)}</div>
+        </div>
+      )}
+      {p && !v.residenceSure && home && p.place && <div className="ask-birth"><p><b>{t('person.home')}<Colon /></b> {t('person.check')}</p><Crop photo={photoOf(home.page)} box={home.box} pad={0.4} /></div>}
+      {(p?.allergies || p?.remarks) && <p className="written"><b>{t('person.written')}<Colon /></b> {[p.allergies && t('person.allergies', { x: p.allergies }), p.remarks].filter(Boolean).join(' · ')}</p>}
+    </section>
+  )
+}

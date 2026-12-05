@@ -1,0 +1,10 @@
+node_modules
+dist
+# compiled on-device reader
+server/reader/bin
+# anything that comes from the organisers' internal data pack
+local
+
+# keys, never in git
+.env.local
+.env*.local
