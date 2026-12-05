@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { About } from './About.tsx'
 import { addDays, fmt } from '../engine/dates.ts'
 import { FACT, REFORM, type Cite, type Due, type ExtraResult, type GroupResult, type Pay, type Payment, type Verdict } from '../engine/index.ts'
 import type { UiKey } from '../i18n/index.ts'
@@ -17,6 +18,9 @@ export function stampOf(d: Due, visit: string): { key: UiKey; tone: string } {
   return { key: b === 'later' ? 'status.later' : b === 'info' && d.headline.k === 'head.entry' ? 'status.unsure' : b === 'info' && d.headline.k === 'head.zosterActive' ? 'status.wait' : `status.${b}`, tone: b }
 }
 const HERE: Record<Verdict, IconName> = { yes: 'check', check: 'alert', order: 'alert', doctor: 'cross' }
+/** What can be done here today first, the doctor's last. Presentation only: the verdicts stay as the rules give them. */
+const FIRST: Record<Verdict, number> = { yes: 0, check: 1, order: 2, doctor: 3 }
+const byHere = (a: GroupResult, b: GroupResult) => FIRST[a.permission.verdict] - FIRST[b.permission.verdict]
 const byFrom = (a: { due: Due }, c: { due: Due }) => ((a.due.from ?? '') < (c.due.from ?? '') ? -1 : 1)
 
 /** What today's customer needs to know about the bill in three words. */
@@ -46,7 +50,7 @@ export function Hero({ s, v }: { s: State; v: View }) {
       {due.length > 0 ? <>
         <h2>{t('hero.today')}</h2>
         <p className="big"><b className="num">{due.length}</b><span>{t('hero.count', { n: due.length })}</span></p>
-        <p className="names">{due.map(g => short(g.group)).join(', ')}</p>
+        <p className="names">{[...due].sort(byHere).map(g => short(g.group)).join(', ')}</p>
       </> : <>
         <h2 className="calm-title">{t('hero.none')}</h2>
         <p className="names">{next ? t('hero.next', { name: short(next.group), date: fmt(next.due.from!) }) : !open.length && t('hero.allSet')}</p>
@@ -63,20 +67,26 @@ export function Hero({ s, v }: { s: State; v: View }) {
 
 export function Results({ s, v, dispatch }: { s: State; v: View; dispatch: (a: Action) => void }) {
   const { t, say, short } = useText(), r = v.result!
-  const [open, setOpen] = useState<Set<string>>(new Set()), [more, setMore] = useState(false), [waiting, setWaiting] = useState(false)
+  const [open, setOpen] = useState<Set<string>>(new Set()), [more, setMore] = useState(false), [waiting, setWaiting] = useState(false), [doctors, setDoctors] = useState(false)
   useEffect(() => { if (s.focus.length) setOpen(new Set([s.focus[0]])) }, [s.focus])
   const toggle = (g: string) => setOpen(o => { const n = new Set(o); if (!n.delete(g)) n.add(g); return n })
   const asked = r.groups.filter(g => s.focus.includes(g.group)), rest = r.groups.filter(g => !s.focus.includes(g.group))
   const of = (b: Bucket) => rest.filter(g => bucketOf(g.due, s.visit) === b).sort(byFrom)
   // everything that only waits for the questions above shares one line
   const depends = of('info').filter(g => g.due.headline.k === 'head.depends'), fold = depends.length > 1 && !waiting
-  const main = [...asked, ...of('due'), ...of('later'), ...of('info').filter(g => !fold || !depends.includes(g))], ok = of('ok'), none = of('none')
+  // a booklet without the basic series often has an older companion: until the pharmacist has asked, no verdict is shown for it
+  const others = (g: GroupResult) => s.record === 'booklet' && !s.complete && !!g.due.primary && ['due', 'later'].includes(bucketOf(g.due, s.visit))
+  const doctor = [...of('due'), ...of('later')].filter(g => g.permission.verdict === 'doctor' && !others(g))
+  const main = [...asked, ...of('due').sort(byHere), ...of('later').sort(byHere), ...of('info').filter(g => !fold || !depends.includes(g))].filter(g => !doctor.includes(g)), ok = of('ok'), none = of('none')
   const extras = r.extras.filter(e => e.due.status !== 'none')
-  const row = (g: GroupResult) => <Row key={g.group} g={g} s={s} v={v} open={open.has(g.group)} onToggle={() => toggle(g.group)} dispatch={dispatch} asked={s.focus.includes(g.group)} />
+  const row = (g: GroupResult) => <Row key={g.group} g={g} s={s} v={v} open={open.has(g.group)} onToggle={() => toggle(g.group)} dispatch={dispatch} asked={s.focus.includes(g.group)} others={others(g)} />
   return (
     <section className="card results" id="result">
       <header><h2>{t('list.title')}</h2></header>
       <div className="rows">{main.map(row)}</div>
+      {doctor.length > 0 && (doctors
+        ? <div className="doctor-rows">{doctor.map(row)}<button type="button" className="link fewer" onClick={() => setDoctors(false)}>{t('list.hide')}</button></div>
+        : <button type="button" className="fold doctor" aria-expanded={false} onClick={() => setDoctors(true)}><Icon name="cross" /><span><b>{t('list.doctor')}<Colon /></b> {doctor.map(g => short(g.group)).join(', ')}</span><Icon name="down" /></button>)}
       {fold && <button type="button" className="fold waiting" aria-expanded={false} onClick={() => setWaiting(true)}><Icon name="help" /><span><b>{say(depends[0].due.headline)}<Colon /></b> {depends.map(g => short(g.group)).join(', ')}</span><Icon name="down" /></button>}
       {ok.length + none.length + extras.length > 0 && (
         <div className="quiet">
@@ -98,11 +108,13 @@ export function Results({ s, v, dispatch }: { s: State; v: View; dispatch: (a: A
   )
 }
 
-function Row({ g, s, v, open, onToggle, dispatch, asked }: { g: GroupResult; s: State; v: View; open: boolean; onToggle: () => void; dispatch: (a: Action) => void; asked: boolean }) {
+function Row({ g, s, v, open, onToggle, dispatch, asked, others }: { g: GroupResult; s: State; v: View; open: boolean; onToggle: () => void; dispatch: (a: Action) => void; asked: boolean; others: boolean }) {
   const { t, say, group } = useText()
   const d = g.due, b = bucketOf(d, s.visit), plannable = b === 'due' || b === 'later', verdict = g.permission.verdict
-  const tell = plannable || (asked && b !== 'ok' && b !== 'info') || d.headline.k === 'head.onRequest'
+  const tell = !others && (plannable || (asked && b !== 'ok' && b !== 'info') || d.headline.k === 'head.onRequest'), why = verdict === 'doctor' ? g.permission.reasons[0] : undefined
   const skipped = plannable && (verdict === 'yes' || verdict === 'check') && s.skip.includes(g.group)
+  // not recommended: a green tick next to "not needed" reads as a contradiction, so the row says "on request"
+  const request = b === 'none' && verdict === 'yes'
   const conflict = d.conflicts.length + g.permission.conflicts.length > 0, unsure = g.doubts.length > 0 && stampOf(d, s.visit).key !== 'status.unsure'
   return (
     <article className={`row ${b}${open ? ' is-open' : ''}${skipped ? ' skipped' : ''}`} id={`g-${g.group}`}>
@@ -111,8 +123,10 @@ function Row({ g, s, v, open, onToggle, dispatch, asked }: { g: GroupResult; s: 
         <Tag d={d} visit={s.visit} />
         <Icon name="down" />
         <span className="sub">
-          {tell && <span className={`here ${verdict}`}><Icon name={HERE[verdict]} size={16} />{t(`here.${verdict}`)}</span>}
-          {tell && <span className="pay">{t(payLabel(g.payment, b === 'later' ? d.from! : s.visit))}</span>}
+          {tell && (request ? <span className="here request">{t('here.request')}</span> : <span className={`here ${verdict}`}><Icon name={HERE[verdict]} size={16} />{t(`here.${verdict}`)}</span>)}
+          {tell && !why && <span className="pay">{t(payLabel(g.payment, b === 'later' ? d.from! : s.visit))}</span>}
+          {tell && why && <span>{say(why)}</span>}
+          {others && <span className="flag"><Icon name="help" size={16} />{t('row.others')}</span>}
           {b === 'info' && <span className="miss">{say(d.headline)}</span>}
           {asked && !tell && b !== 'info' && <span>{say(d.headline)}</span>}
           {b === 'ok' && !asked && d.from && <span className="num">{t('list.nextFrom', { date: fmt(d.from) })}</span>}
@@ -157,6 +171,7 @@ function Detail({ g, s, v, dispatch }: { g: GroupResult; s: State; v: View; disp
       </div>
       <Disagree list={[...d.conflicts, ...g.permission.conflicts]} />
       {dueCites.length > 0 && <><h4>{t('detail.sources')}</h4><Sources list={dueCites} open={2} /></>}
+      <About group={g.group} shown={[...d.cites, ...g.permission.cites, ...g.payment.cites]} />
       {products.length > 0 && (
         <details className="products"><summary><Icon name="down" size={16} />{t('detail.products')}</summary>
           <ul>{products.map(p => <li key={p.name}><span>{p.name}</span><span className={p.supply ? 'in' : 'out'}>{t(p.supply ? 'detail.supply' : 'detail.noSupply')}</span></li>)}</ul>

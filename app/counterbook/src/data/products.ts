@@ -21,7 +21,7 @@ const EXTRA: [string, Antigen[], ...string[]][] = [
   ['MMR', MMR, 'ROR', 'MPR', 'M-M-R', 'Masern-Mumps-Röteln', 'Rougeole-Oreillons-Rubéole', 'Morbillo-Parotite-Rosolia', 'Measles-Mumps-Rubella', 'MMR-Vax'], ['MMR + Varizellen', [...MMR, 'VZV'], 'MMRV', 'ROR-V', 'MMR-V'],
   ['Masern', ['M'], 'Rougeole', 'Morbillo'], ['Mumps', ['Mu'], 'Oreillons'], ['Röteln', ['R'], 'Rubéole', 'Rosolia'], ['Varizellen', ['VZV'], 'Varicelle', 'Windpocken'],
   ['FSME', ['TBE'], 'TBE', 'FSME-Immun', 'FSME Immun', 'Zecken', 'Zeckenimpfung', 'Encéphalite à tiques', 'MEVE', 'FSME/TBE'],
-  ['Grippe', ['FLU'], 'Influenza', 'Grippeimpfung', 'Vaxigrip Tetra', 'Fluarix Tetra', 'Flucelvax Tetra'], ['Grippe Hochdosis', ['FLU', 'FLUhd'], 'Grippe haute dose'],
+  ['Grippe', ['FLU'], 'Influenza', 'Grippeimpfung', 'Vaxigrip Tetra', 'Fluarix Tetra', 'Flucelvax Tetra', 'Fluad Tetra', 'Influvac Tetra'], ['Grippe Hochdosis', ['FLU', 'FLUhd'], 'Grippe haute dose'],
   ['Covid-19', ['COV'], 'Covid', 'Covid-19 Booster', 'Covid Moderna', 'Covid Pfizer', 'Moderna', 'Covid Comirnaty', 'Covid Spikevax'], ['Comirnaty', ['COV'], 'Comirnaty Booster', 'Comirnaty KP.2', 'Comirnaty JN.1'], ['Spikevax', ['COV'], 'Spikevax JN.1', 'Spikevax Booster'], ['Vaxzevria', ['COV'], 'AstraZeneca'],
   ['Hepatitis B', ['HBV'], 'Hépatite B', 'Epatite B', 'HBV', 'Hep. B', 'Engerix', 'Engerix-B'], ['Hepatitis A', ['HAV'], 'Hépatite A', 'Epatite A', 'HAV', 'Hep. A', 'Havrix'], ['Hepatitis A+B', ['HAV', 'HBV'], 'Hépatite A+B', 'Hep. A+B', 'Twinrix'],
   ['HPV', ['HPV'], 'Papillomavirus'],

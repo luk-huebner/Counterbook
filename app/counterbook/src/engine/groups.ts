@@ -35,6 +35,8 @@ const given = (c: Ctx, ...a: Antigen[]) => {
   }
   return out
 }
+/** Days below which two exact dates of this antigen are one dose, as counted above. */
+export const closeDays = (a: Antigen) => CLOSE[a] ?? 21
 export const dateText = (s: Pick<Shot, 'date' | 'precision'>) =>
   s.precision === 'day' ? fmt(s.date) : s.precision === 'month' ? `${s.date.slice(5, 7)}.${s.date.slice(0, 4)}` : s.precision === 'year' ? s.date.slice(0, 4) : `~${s.date.slice(0, 4)}`
 const cite = (id: Exclude<Cite, { canton: Canton }>['id'], line?: string): Cite => (line ? { id, line } : { id })
@@ -338,9 +340,17 @@ export function dtp(c: Ctx): Due {
   const birth = on(c, 'postpartum'), baby = !preg && (on(c, 'baby') || birth) && (!pert || addYears(pert.date, 10) <= c.visit)
   const babyCites = [cite(birth ? 'pertussisBirth' : 'pertussisBaby'), cite('pertussisGap')], babyWhy = m(birth ? 'why.pertussisBirth' : 'why.pertussisBaby')
   if (n === 0) {
-    const unknown = c.record === 'none', teen = c.age < 25 && !unknown, pa = c.age === 25 || teen || baby
-    return make(unknown ? 'info' : 'catchup', m(unknown ? 'head.noRecord' : 'head.noTetanus'), { ...common, from: c.visit, doses: 3, first: true, primary: true, give: m(pa ? 'give.dtpaIpv' : 'give.dtIpv'), giveNext: m('give.dtIpv'), want: [pa ? 'dtpa-ipv' : 'dtp-ipv'],
-      why: [m('why.tetanusUnknown'), ...(baby ? [babyWhy] : [])], notes, cites: [cite('dtpUnknown'), cite(baby && c.age > 25 ? 'dtpBaby' : c.age <= 25 ? 'dtp11' : 'dtpSeries'), cite('dtpTable')] })
+    // Without a booklet the footnote to table 4 decides: probably vaccinated before, one dose and the antibodies decide;
+    // otherwise, or not known, as never vaccinated. Until the question is answered the status stays open.
+    const said = c.record === 'none' ? c.facts['tetanusSaid'] : 'no'
+    if (said === 'yes') {
+      const pa = c.age === 25 || baby
+      return make('catchup', m('head.tetanusSaid'), { ...common, from: c.visit, doses: 1, first: true, give: m(pa ? 'give.dtpaIpv' : 'give.dtIpv'), want: [pa ? 'dtpa-ipv' : 'dtp-ipv'],
+        why: [m('why.tetanusSaid'), ...(baby ? [babyWhy] : [])], notes: [...notes, m('note.tetanusAntibodies')], cites: [cite('dtpUnknown'), cite('dtpTable'), ...(baby ? babyCites : [])] })
+    }
+    const unknown = said !== 'no', none = c.record === 'none' && !unknown, teen = c.age < 25 && !unknown, pa = c.age === 25 || teen || baby
+    return make(unknown ? 'info' : 'catchup', m(unknown ? 'head.noRecord' : none ? 'head.tetanusNone' : 'head.noTetanus'), { ...common, from: c.visit, doses: 3, first: true, primary: true, give: m(pa ? 'give.dtpaIpv' : 'give.dtIpv'), giveNext: m('give.dtIpv'), want: [pa ? 'dtpa-ipv' : 'dtp-ipv'],
+      why: [m(none ? 'why.tetanusNone' : 'why.tetanusUnknown'), ...(baby ? [babyWhy] : [])], notes, cites: [cite(none ? 'dtpUnknownAlt' : 'dtpUnknown'), cite(baby && c.age > 25 ? 'dtpBaby' : c.age <= 25 ? 'dtp11' : 'dtpSeries'), cite('dtpTable')] })
   }
   calc.push(step('calc.firstAge', stage))
   if (!need.complete) {

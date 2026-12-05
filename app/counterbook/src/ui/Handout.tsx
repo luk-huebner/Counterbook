@@ -10,7 +10,8 @@ import { Colon, LangContext, textFor, useText } from './text.tsx'
 import { Icon, Mark } from './icons.tsx'
 import { Sources } from './Source.tsx'
 import { calendar, lastHand, makeHand, pack, rememberHand, unpack, type Hand, type HandItem } from './hand.ts'
-import { loadDiary, merge, saveDiary } from './diary.ts'
+import { checkedOn } from './approve.ts'
+import { fromPharmacy, loadDiary, merge, saveDiary } from './diary.ts'
 
 const LANG_NAMES: Record<Lang, string> = { de: 'Deutsch', fr: 'Français', en: 'English' }
 
@@ -18,20 +19,21 @@ const LANG_NAMES: Record<Lang, string> = { de: 'Deutsch', fr: 'Français', en: '
 export function HandDialog({ s, v, plan, lan, access, onClose }: { s: State; v: View; plan?: Plan; lan: string[]; access: string; onClose: () => void }) {
   const { t } = useText(), ref = useRef<HTMLDialogElement>(null), canvas = useRef<HTMLCanvasElement>(null)
   const [lang, setLang] = useState<Lang>(s.lang), [link, setLink] = useState('')
+  const checked = checkedOn(s, v)
   useEffect(() => { ref.current?.showModal() }, [])
   useEffect(() => {
     let off = false
-    void pack(makeHand(v.result!.groups, plan, s.skip, lang, s.pharmacy, s.visit, s.given)).then(code => {
+    void pack(makeHand(v.result!.groups, plan, s.skip, lang, s.pharmacy, s.visit, s.given, checked)).then(code => {
       if (off) return
       // a phone cannot open "localhost", so the code carries the address of this machine in the local network
       const local = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname), base = local && lan[0] ? `http://${lan[0]}:${location.port}` : location.origin
       // opened through a tunnel or from another device, the phone needs the same key as this screen, or it only sees "Private demo."
       const k = access || accessKey(), path = `${location.pathname}#/p/${code}`, key = !local && k ? `?k=${encodeURIComponent(k)}` : ''
       setLink(path)
-      if (canvas.current) void QR.toCanvas(canvas.current, `${base}${location.pathname}${key}#/p/${code}`, { errorCorrectionLevel: 'L', margin: 2, width: 360, color: { dark: '#0A1713', light: '#ffffff' } })
+      if (canvas.current) void QR.toCanvas(canvas.current, `${base}${location.pathname}${key}#/p/${code}`, { errorCorrectionLevel: 'L', margin: 2, width: 360, color: { dark: '#141414', light: '#ffffff' } })
     })
     return () => { off = true }
-  }, [lang, v.result, plan, s.skip, s.pharmacy, s.visit, s.given, lan, access])
+  }, [lang, v.result, plan, s.skip, s.pharmacy, s.visit, s.given, checked, lan, access])
   return (
     <dialog ref={ref} className="hand-dialog" onClose={onClose} onClick={e => e.target === ref.current && ref.current?.close()}>
       <button type="button" className="close" onClick={() => ref.current?.close()} aria-label={t('close')}><Icon name="cross" /></button>
@@ -39,6 +41,7 @@ export function HandDialog({ s, v, plan, lan, access, onClose }: { s: State; v: 
       <div className="seg" role="group" aria-label={t('hand.lang')}>{LANGS.map(l => <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}>{LANG_NAMES[l]}</button>)}</div>
       <canvas ref={canvas} width={360} height={360} />
       <p>{t('hand.hint')}</p>
+      {!checked && <p className="prelim"><Icon name="alert" size={18} /><span>{t('gate.prelim')}</span></p>}
       <a className="button primary" href={link || undefined} target="_blank" rel="noreferrer">{t('hand.open')}<Icon name="out" size={18} /></a>
     </dialog>
   )
@@ -68,7 +71,7 @@ function Page({ h, lang, setLang }: { h: Hand; lang: Lang; setLang: (l: Lang) =>
   // the person keeps it on this phone: what was given today and the next dates, nothing else
   const keep = () => {
     if (!confirm(t('diary.saveAsk'))) return
-    saveDiary(merge(loadDiary(), { canton: h.canton, doses: given.map(g => ({ group: g, date: h.visit, by: 'pharmacy' as const })), visits: h.visits.filter(v => v.date > h.visit) }, TODAY))
+    saveDiary(merge(loadDiary(), { canton: h.canton, doses: fromPharmacy(given, h.visit, h.visits), visits: h.visits.filter(v => v.date > h.visit) }, TODAY))
     location.hash = '#/me'
   }
   const times = (g: GroupId) => h.visits.filter(v => v.groups.includes(g)).length
@@ -81,6 +84,7 @@ function Page({ h, lang, setLang }: { h: Hand; lang: Lang; setLang: (l: Lang) =>
         {now.length > 0 ? <p className="big"><b className="num">{now.length}</b><span>{t('hand.count', { n: now.length })}</span></p> : <h2 className="calm-title">{t('hand.calm')}</h2>}
         {now.length > 0 && <p className="names">{now.map(i => x.group(i.group)).join(', ')}</p>}
         <p className="from">{t('hand.from', { date: fmt(h.visit), canton: canton(h.canton) })}</p>
+        <p className={h.checked ? 'checked' : 'checked prelim'}>{h.checked ? <><Icon name="check" size={18} />{t('hand.checked', { date: fmt(h.checked) })}</> : t('hand.prelim')}</p>
         <a className="button go" href={`#/map${wanted.length ? `?v=${wanted[0]}` : ''}`}><Icon name="pin" size={20} />{t('hand.map')}</a>
       </section>
       {h.visits.length > 0 && (

@@ -33,6 +33,16 @@ export interface Dose {
   reported?: boolean
   /** The pharmacist decided not to count it. */
   excluded?: boolean
+  /** Brought on the customer's phone: entered there, or read there from a photo of the booklet (photo). */
+  from?: 'phone'
+  /** Read on the customer's phone from this photo of the booklet; the person can show the photo at the counter. */
+  photo?: number
+  /** On the customer's phone, put there by a pharmacy's code after the vaccination, not typed by the person. */
+  byPharmacy?: boolean
+  /** The person keeps a photo of the confirmation of this dose on the phone, to show at the counter. */
+  proof?: boolean
+  /** That reading was not sure. */
+  unsure?: boolean
 }
 
 export type Facts = Partial<Record<string, string>> // option id, or 'no'

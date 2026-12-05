@@ -12,7 +12,9 @@ import { HandPage } from './Handout.tsx'
 import { Check } from './Check.tsx'
 import { DiaryPage } from './Diary.tsx'
 import { lastHand, rememberHand } from './hand.ts'
+import { CUSTOMER_CHECK } from './flags.ts'
 import { birthFor, unpackIntake } from './intake.ts'
+import { bookDose, phoneDose } from './diary.ts'
 
 const Finder = lazy(() => import('./Finder.tsx'))
 
@@ -25,15 +27,17 @@ function useHash() {
 let nextPhoto = 0
 export function App() {
   const hash = useHash()
-  return hash.startsWith('#/p/') ? <HandPage code={hash.slice(4)} /> : <Main hash={hash} />
+  // a second sheet opened in the same tab is read anew
+  return hash.startsWith('#/p/') ? <HandPage key={hash} code={hash.slice(4)} /> : <Main hash={hash} />
 }
 
 function Main({ hash }: { hash: string }) {
   const [s, dispatch] = useReducer(reduce, undefined, () => { const x = initial(), hand = lastHand(); return hand ? { ...x, lang: hand.lang } : x }), [net, setNet] = useState<Status | 'key' | 'offline'>()
   const v = useMemo(() => view(s), [s]), { t } = textFor(s.lang), map = hash.startsWith('#/map'), guest = lastHand() // opened from a patient's sheet
-  const check = hash.startsWith('#/check'), me = hash.startsWith('#/me'), customer = check || me, fromCheck = map && /[?&]c=1(&|$)/.test(hash), intake = hash.startsWith('#/c/'), [bad, setBad] = useState(false)
+  // without the customer check, its old links open the customer's profile
+  const check = CUSTOMER_CHECK && hash.startsWith('#/check'), me = hash.startsWith('#/me') || (!CUSTOMER_CHECK && hash.startsWith('#/check')), customer = check || me, fromCheck = map && /[?&]c=1(&|$)/.test(hash), intake = hash.startsWith('#/c/'), [bad, setBad] = useState(false)
   useEffect(() => { void status().then(setNet) }, [s.screen])
-  useEffect(() => { document.documentElement.lang = s.lang; document.title = map ? t('find.title') : check ? t('check.title') : me ? t('hand.title') : t('app'); if (guest) rememberHand(guest.code, s.lang); else remember('lang', s.lang) }, [s.lang, map, check, me])
+  useEffect(() => { document.documentElement.lang = s.lang; document.title = map ? t('find.title') : check ? t('check.title') : me ? t(CUSTOMER_CHECK ? 'hand.title' : 'me.title') : t('app'); if (guest) rememberHand(guest.code, s.lang); else remember('lang', s.lang) }, [s.lang, map, check, me])
   // the customer's code from the check: the answers come with the link, nothing was sent anywhere
   useEffect(() => {
     if (!intake) return
@@ -42,7 +46,7 @@ function Main({ hash }: { hash: string }) {
     void unpackIntake(hash.slice(4)).then(x => {
       if (off) return
       if (!x) { setBad(true); return }
-      dispatch({ do: 'intake', value: { birth: birthFor(x.age, s.visit), sex: x.sex, residence: x.canton, facts: x.facts, focus: x.want } })
+      dispatch({ do: 'intake', value: { birth: birthFor(x.age, s.visit), sex: x.sex, residence: x.canton, facts: x.facts, focus: x.want, doses: [...(x.doses?.filter(d => d.date <= s.visit).map(phoneDose) ?? []), ...(x.book?.map(bookDose) ?? [])], ...(x.trip ? { trip: x.trip } : {}), firstName: x.firstName, name: x.name } })
       location.replace('#/')
     })
     return () => { off = true }
@@ -81,7 +85,9 @@ function Main({ hash }: { hash: string }) {
       <header className="top">
         <a className="brand" href="#/"><Mark />{t('app')}</a>
         {customer || guest || fromCheck
-          ? <nav><a href="#/check" aria-current={check ? 'page' : undefined}>{t('check.title')}</a><a href="#/me" aria-current={me ? 'page' : undefined}>{t('hand.title')}</a></nav>
+          ? CUSTOMER_CHECK
+            ? <nav><a href="#/check" aria-current={check ? 'page' : undefined}>{t('check.title')}</a><a href="#/me" aria-current={me ? 'page' : undefined}>{t('hand.title')}</a></nav>
+            : <nav><a href="#/me" aria-current={me ? 'page' : undefined}>{t('me.title')}</a><a href="#/map?c=1" aria-current={map ? 'page' : undefined}>{t('nav.find')}</a></nav>
           : <nav><a href="#/" aria-current={!map ? 'page' : undefined}>{t('nav.counter')}</a><a href="#/map" aria-current={map ? 'page' : undefined}>{t('nav.find')}</a></nav>}
         <div className="langs" role="group" aria-label="Sprache / Langue">{LANGS.map(l => <button key={l} type="button" aria-pressed={s.lang === l} onClick={() => set({ lang: l })}>{l.toUpperCase()}</button>)}</div>
       </header>
@@ -94,7 +100,7 @@ function Main({ hash }: { hash: string }) {
       )}
       {map ? <Suspense fallback={<p className="wait"><span className="spinner" /></p>}><Finder hash={hash} s={s} /></Suspense>
         : check ? <Check pharmacy={s.pharmacy} lan={typeof net === 'object' ? net.lan : []} access={typeof net === 'object' ? net.key : ''} />
-        : me ? <DiaryPage />
+        : me ? <DiaryPage lan={typeof net === 'object' ? net.lan : []} access={typeof net === 'object' ? net.key : ''} reader={typeof net === 'object' && net.reader} />
         : intake ? (bad ? <main className="start"><p className="warn"><Icon name="alert" size={18} /><span>{t('intake.bad')}</span></p><a className="button" href="#/">{t('back')}</a></main> : <p className="wait"><span className="spinner" /></p>)
         : s.screen === 'start' ? <Start s={s} dispatch={dispatch} net={net} onFiles={add} onSample={samples} />
           : <Sheet s={s} v={v} dispatch={dispatch} net={net} onFiles={add} onRetry={retry} />}

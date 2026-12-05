@@ -6,7 +6,9 @@ import { ENGINE } from '../i18n/engine.ts'
 
 export type HandBucket = 'due' | 'later' | 'info' | 'ok'
 export interface HandItem { group: GroupId; bucket: HandBucket; date?: Iso; doses: number; verdict: Verdict; now: Pay; later: Pay; headline?: Msg; why?: Msg; cites: PassageId[] }
-export interface Hand { lang: Lang; canton: Canton; visit: Iso; items: HandItem[]; visits: { date: Iso; groups: GroupId[] }[]; /** Given at this visit, confirmed by the pharmacist. */ given?: GroupId[] }
+export interface Hand { lang: Lang; canton: Canton; visit: Iso; items: HandItem[]; visits: { date: Iso; groups: GroupId[] }[]; /** Given at this visit, confirmed by the pharmacist. */ given?: GroupId[]
+  /** The day the pharmacist checked the sheet; without it the sheet is preliminary. */
+  checked?: Iso }
 
 let last: { code: string; lang: Lang } | undefined
 /** The sheet this phone opened last, for the way back from the map and for the language. Memory only. */
@@ -16,9 +18,9 @@ export const rememberHand = (code: string, lang: Lang) => { last = { code, lang 
 const BUCKETS = ['due', 'later', 'info', 'ok'] as const, VERDICTS = ['yes', 'check', 'order', 'doctor'] as const, PAYS = ['covered', 'order', 'self', 'never', 'check'] as const
 const bucket = (d: Due, visit: Iso): HandBucket | undefined => (d.status === 'booster' || d.status === 'catchup' ? ((d.from ?? visit) > visit ? 'later' : 'due') : d.status === 'none' ? undefined : d.status)
 
-export function makeHand(groups: GroupResult[], plan: Plan | undefined, skip: GroupId[], lang: Lang, canton: Canton, visit: Iso, given: GroupId[] = []): Hand {
+export function makeHand(groups: GroupResult[], plan: Plan | undefined, skip: GroupId[], lang: Lang, canton: Canton, visit: Iso, given: GroupId[] = [], checked?: Iso): Hand {
   return {
-    lang, canton, visit, given,
+    lang, canton, visit, given, ...(checked ? { checked } : {}),
     items: groups.flatMap(g => {
       const b = bucket(g.due, visit)
       if (!b || skip.includes(g.group)) return []
@@ -44,7 +46,7 @@ async function pipe(bytes: Uint8Array<ArrayBuffer>, s: CompressionStream | Decom
 export async function pack(h: Hand): Promise<string> {
   const data = [2, LANGS.indexOf(h.lang), CANTONS.indexOf(h.canton), day(h.visit),
     h.items.map(i => [GROUPS.indexOf(i.group), BUCKETS.indexOf(i.bucket), day(i.date), i.doses, VERDICTS.indexOf(i.verdict), PAYS.indexOf(i.now), PAYS.indexOf(i.later), small(i.headline), small(i.why), ...i.cites]),
-    h.visits.map(v => [day(v.date), ...v.groups.map(g => GROUPS.indexOf(g))]), (h.given ?? []).map(g => GROUPS.indexOf(g))]
+    h.visits.map(v => [day(v.date), ...v.groups.map(g => GROUPS.indexOf(g))]), (h.given ?? []).map(g => GROUPS.indexOf(g)), day(h.checked)]
   return zip(data)
 }
 /** Any small piece of data as a short text for a link: JSON, deflated, base64url. */
@@ -66,7 +68,8 @@ export async function unpack(code: string): Promise<Hand | undefined> {
     if (items.some(i => !i.group || !i.bucket || !i.verdict || !i.now || !i.later || !(i.headline || i.bucket === 'due' || i.bucket === 'later'))) return
     const visits = (d[5] as unknown[][]).map(([date, ...g]) => ({ date: iso(date)!, groups: g.map(n => GROUPS[n as number]) })).filter(v => v.date && v.groups.every(Boolean))
     const given = Array.isArray(d[6]) ? (d[6] as number[]).map(n => GROUPS[n]).filter(Boolean) : []
-    return { lang: LANGS[d[1] as number] ?? 'de', canton: CANTONS[d[2] as number] ?? 'ZH', visit, items, visits, given }
+    const checked = iso(d[7])
+    return { lang: LANGS[d[1] as number] ?? 'de', canton: CANTONS[d[2] as number] ?? 'ZH', visit, items, visits, given, ...(checked ? { checked } : {}) }
   } catch { return }
 }
 

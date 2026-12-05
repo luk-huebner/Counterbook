@@ -3,10 +3,13 @@ import { fmt, type Iso } from '../engine/dates.ts'
 import { SECTIONS, type Antigen, type Dose, type ExtraId, type GroupId, type Section } from '../engine/index.ts'
 import { CHOICES, NAMES, PRODUCTS, plain } from '../data/products.ts'
 import { typedDate, type Action, type Row, type State, type View } from './state.ts'
-import { Colon, doseDate, useText } from './text.tsx'
+import { Colon, doseDate, useText, type T } from './text.tsx'
 import { Crop } from './Photo.tsx'
 import { Icon } from './icons.tsx'
 
+/** Where an entry the customer brought comes from: typed in on the phone (with a photo of the confirmation, or put there by a pharmacy's code), or read there from a photo of the booklet. */
+const brought = (d: Dose, t: T, short = false) => [d.from !== 'phone' ? t('entry.reported') : d.photo ? t(short ? 'story.phonePhoto' : 'entry.phonePhoto', { n: d.photo })
+  : d.proof ? t(short ? 'story.phoneProof' : 'entry.phoneProof') : d.byPharmacy ? t(short ? 'story.phonePharmacy' : 'entry.phonePharmacy') : t('entry.phone'), d.unsure && t('entry.uncertain')].filter(Boolean).join(' · ')
 const photoOf = (s: State, r: Row) => (r.entry ? s.photos.find(p => r.id.startsWith(`photo${p.id}t`)) : undefined)
 const sectionFor = (a: Antigen[]): Section => (a.some(x => ['D', 'T', 'P', 'IPV'].includes(x)) ? 'dtp' : a.some(x => ['M', 'Mu', 'R'].includes(x)) ? 'mmr' : a.includes('TBE') ? 'tbe' : a.some(x => ['FLU', 'FLUhd', 'COV'].includes(x)) ? 'flu' : 'other')
 
@@ -42,7 +45,7 @@ function Quick({ row, s, v, dispatch }: { row: Row; s: State; v: View; dispatch:
   const dayChoices = d.precision === 'day' ? d.dates : (row.entry?.dateOptions ?? []).filter(o => o.precision === 'day').map(o => o.iso).slice(0, 3)
   return <>
     {row.entry && <Crop photo={photoOf(s, row)} box={row.entry.box.row} />}
-    <p className="read"><b>{d.label}</b>, <span className="num">{doseDate(d, t)}</span>{d.reported && <em>{t('entry.reported')}</em>}</p>
+    <p className="read"><b>{d.label}</b>, <span className="num">{doseDate(d, t)}</span>{d.reported && <em>{brought(d, t)}</em>}</p>
     {!more && <>
       {datesOpen && <div className="chips"><span>{t('entry.date')}<Colon /></span>{dayChoices.map(x => <button key={x} type="button" className="chip num" onClick={() => edit({ dates: [x], precision: 'day' })}>{fmt(x)}</button>)}<button type="button" className="chip" onClick={() => setMore(true)}>{dayChoices.length ? t('entry.else') : t('entry.correct')}</button></div>}
       {namesOpen && <div className="chips"><span>{t('entry.vaccine')}<Colon /></span>{[...(d.antigens.length ? [{ label: d.label, antigens: d.antigens }] : []), ...d.others!].map(x => <button key={x.label} type="button" className="chip" onClick={() => edit({ label: x.label, antigens: x.antigens })}>{x.label}</button>)}<button type="button" className="chip" onClick={() => setMore(true)}>{t('entry.else')}</button></div>}
@@ -78,7 +81,7 @@ export function Entries({ s, v, dispatch }: { s: State; v: View; dispatch: (a: A
                 <button type="button" className="entry" aria-expanded={on} onClick={() => setOpen(on ? undefined : r.id)}>
                   <span className="num date">{d.precision === 'range' || !d.dates.length ? t('entry.unreadable') : doseDate(d, t)}</span>
                   <span className="vac">{d.label}</span>
-                  <span className="mark">{d.excluded ? t('entry.excluded') : ignored.has(r.id) ? t('entry.ignored') : d.reported ? t('entry.reported') : mark === 'unsure' ? t('entry.uncertain') : mark === 'ok' ? t('entry.confirmed') : r.state === 'added' ? t('entry.added') : r.entry?.copied ? t('entry.copied') : ''}</span>
+                  <span className="mark">{d.excluded ? t('entry.excluded') : ignored.has(r.id) ? t('entry.ignored') : d.reported ? brought(d, t, true) : mark === 'unsure' ? t('entry.uncertain') : mark === 'ok' ? t('entry.confirmed') : r.state === 'added' && d.from === 'phone' ? t('entry.confirmed') : r.state === 'added' ? t('entry.added') : r.entry?.copied ? t('entry.copied') : ''}</span>
                 </button>
                 {on && <div className="edit-box">{r.entry && <Crop photo={photoOf(s, r)} box={r.entry.box.row} />}<Editor row={r} s={s} v={v} dispatch={dispatch} onDone={() => setOpen(undefined)} /></div>}
               </li>

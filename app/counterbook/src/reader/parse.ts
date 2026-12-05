@@ -4,6 +4,7 @@ import { CHOICES, NAMES, plain, strict, type VaccineName } from '../data/product
 import { addDays, daysBetween, daysIn, iso, max, min, parts, type Iso } from '../engine/dates.ts'
 import { CANTONS, SECTIONS, type Antigen, type Canton, type Dose, type Section } from '../engine/types.ts'
 import { dateLike, dateLine, dateOptions, forgetDates, inOrder, usesSlashes, type DateOption } from './dates.ts'
+import { gridDate, gridTable } from './grid.ts'
 
 // ---- what the reader program returns
 export interface Look { s: string; c: number }
@@ -12,7 +13,7 @@ export interface RawRow { date: Look[]; vaccine: Look[]; notes: string[]; sharp:
   /** only for dates outside a table: what stands to their left (`vaccine` is what stands to their right) */ left?: Look[]; leftBox?: Box; leftRowBox?: Box; /** on the same line, farther away */ farLeft?: Look[]; farRight?: Look[] }
 export interface RawPage {
   width: number; height: number; /** clockwise turn in degrees that made the photo upright and level */ angle: number; /** 0.6 and more in good photos, below 0.45 when out of focus */ crisp: number; ms: number; passes: number
-  tables: { title: string; /** dates without a table whose headings are known */ loose?: boolean; pitch: number; x: number; y: number; rows: RawRow[] }[]
+  tables: { title: string; /** dates without a table whose headings are known */ loose?: boolean; /** rebuilt from the lines of a BAG form (see grid.ts) */ grid?: boolean; pitch: number; x: number; y: number; rows: RawRow[] }[]
   person: Partial<Record<'name' | 'firstName' | 'birth' | 'sex' | 'address' | 'address2' | 'allergies' | 'remarks', { readings: Look[]; box: Box }>>
   lines: { s: string; c: number; x: number; y: number; w: number; h: number }[]
   error?: string
@@ -191,6 +192,21 @@ function personOf(p: RawPage['person'], page: number, visit: Iso): PersonRead {
   }
 }
 
+/** The BAG form has its birth date on a printed line ("Geburtsdatum: 01.02.96") that the person finder may miss. Never certain. */
+function birthFromLines(pages: RawPage[], visit: Iso): PersonRead | undefined {
+  const looks: string[] = []
+  for (const p of pages) for (const l of p.lines ?? []) {
+    const m = l.s.match(/(?:geburtsdatum|date de naissance|data di nascita)\s*:?\s*(.*)$/i)
+    if (!m) continue
+    if (/\d.*\d/.test(m[1])) looks.push(gridDate(m[1]))
+    else for (const r of p.lines) if (r !== l && r.x > l.x + l.w - 5 && r.x < l.x + l.w + 250 && Math.abs(r.y + r.h / 2 - l.y - l.h / 2) < Math.max(l.h, 14)) looks.push(gridDate(r.s))
+  }
+  const options = dateOptions(looks.filter(s => /\d.*\d/.test(s)), `${parts(visit)[0] - 112}-01-01`, visit, usesSlashes(looks)).filter(o => o.precision === 'day' && o.cost < 1.1)
+  if (!options.length) return
+  const keep = options.filter(o => o.cost <= options[0].cost + 0.3).slice(0, 3)
+  return { name: '', firstName: '', birth: keep.map(o => o.iso), birthLevel: 'check', placeLevel: 'unclear', boxes: {} }
+}
+
 // ---- booklets with another layout ------------------------------------------------------------------
 /** A date nobody announced is a vaccination if a vaccine stands next to it. Whether left or right is the same for a whole column. */
 function withVaccine(rows: RawRow[]): RawRow[] {
@@ -218,13 +234,15 @@ const holdsAll = (title: string) => sectionOf(title) === 'other' && !/ander|autr
 // ---- everything together --------------------------------------------------------------------------------
 export function parseBooklet(pages: RawPage[], visit: Iso, birthGiven?: Iso): Reading {
   const pi = pages.findIndex(p => p.person?.birth || p.person?.name)
-  const person = pi >= 0 ? personOf(pages[pi].person, pi, visit) : undefined
+  const person = pi >= 0 ? personOf(pages[pi].person, pi, visit) : birthFromLines(pages, visit)
+  if (person && !person.birth.length) { const b = birthFromLines(pages, visit); if (b) Object.assign(person, { birth: b.birth, birthLevel: b.birthLevel }) }
   const birth = birthGiven ?? person?.birth.at(-1) ?? `${parts(visit)[0] - 112}-01-01`
   const earliest = person?.birth.length ? min(birth, ...person.birth) : birth
   const entries: Entry[] = [], sections = new Set<Section>(), blurred: number[] = [], empty: number[] = [], loose: number[] = []
 
   pages.forEach((page, pn) => {
-    const tables = (page.tables ?? []).map(t => (t.loose ? { ...t, rows: withVaccine(t.rows) } : t)).filter(t => !t.loose || t.rows.length)
+    const grid = gridTable(page)
+    const tables = grid ? [grid] : (page.tables ?? []).map(t => (t.loose ? { ...t, rows: withVaccine(t.rows) } : t)).filter(t => !t.loose || t.rows.length)
     if (!tables.length && !Object.keys(page.person ?? {}).length) empty.push(pn)
     if (tables.some(t => t.loose)) loose.push(pn)
     const sharps = tables.flatMap(t => t.rows.map(r => r.sharp)).sort((a, b) => a - b), usual = sharps[Math.floor(sharps.length / 2)] ?? 1
@@ -259,6 +277,8 @@ export function parseBooklet(pages: RawPage[], visit: Iso, birthGiven?: Iso): Re
         const best = ranked[0], close = best ? ranked.filter(o => o.cost < 1.1 && (o.total <= best.total + 0.36 || (o.precision === 'day' && !!best.oneMore?.includes(o.iso)))).slice(0, 4) : []
         const split = !!best?.instead && best.against >= 2 && best.against >= row.date.length * 0.2
         let dateLevel: Level = !best || best.cost >= 1.1 ? 'unclear' : close.length > 1 || best.cost > 0.66 || soft || split || impossible(row.date.map(d => d.s), earliest, visit) ? 'check' : 'sure'
+        // a rebuilt row has one reading only: certain only if the recogniser was
+        if (table.grid && dateLevel === 'sure' && row.date.some(d => d.c < 1)) dateLevel = 'check'
         let dates: Iso[] = [], precision: Dose['precision'] = 'day'
         if (best && smudged) {
           // Part of the date is not legible. Month and year count only if nearly all looks agree on them.
@@ -282,7 +302,7 @@ export function parseBooklet(pages: RawPage[], visit: Iso, birthGiven?: Iso): Re
         const rivals = known ? rivalsOf(names).slice(0, 3).map(r => ({ label: r.name.label, antigens: r.name.antigens })) : []
         // On a page for one disease an illegible name still has an obvious meaning; it only has to be checked.
         const onlyOne = !known && (section === 'mmr' || section === 'tbe')
-        const nameLevel: Level = onlyOne ? 'check' : !known ? 'unclear' : rivals.length || top.score < 0.72 || (soft && !top.exact) ? 'check' : 'sure'
+        const nameLevel: Level = onlyOne ? 'check' : !known ? 'unclear' : rivals.length || top.score < 0.72 || (soft && !top.exact) || (table.grid && row.vaccine.some(v => v.c < 1) && !top.exact) ? 'check' : 'sure'
         const guess = choice(UNKNOWN[section][0])
         const written = known ? row.vaccine.flatMap(v => cleaned(v.s)).find(l => strict(l) === top.name.text) : undefined
         const often = (list: string[]) => { const c = common(list.map(x => x.trim()).filter(x => /[\wа-я]/i.test(x))); return c ? [c] : [] }

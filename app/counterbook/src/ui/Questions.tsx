@@ -1,17 +1,22 @@
 import { useState } from 'react'
-import { FACT, FACTS, applies, type ExtraId, type GroupId } from '../engine/index.ts'
+import { FACT, FACTS, type ExtraId, type GroupId } from '../engine/index.ts'
 import type { FactGroup } from '../engine/facts.ts'
 import type { MsgKey } from '../i18n/engine.ts'
-import { OWN, type Action, type State, type View } from './state.ts'
+import type { UiKey } from '../i18n/ui.ts'
+import type { Action, State, View } from './state.ts'
 import { Colon, useText } from './text.tsx'
 import { Icon } from './icons.tsx'
 import { Source } from './Source.tsx'
+import { immuneSaid, questionRows, safetyAsks, type AskGroup } from './approve.ts'
 
 /** The sentence in the vaccination plan behind each safety question. */
 const RULE = { acute: 'acute', allergy: 'anaphylaxis', bleeding: 'bleeding' } as const
-const ORDER = ['immune', 'heart', 'lung', 'organs', 'life'] as const
-type Ask = (typeof ORDER)[number]
+/** Questions asked one by one at the counter, with a hint where the answer needs one. */
+const OWN_ASK: Record<string, [UiKey, UiKey?]> = { ticks: ['ask.ticks', 'ask.ticksHint'], chickenpox: ['ask.chickenpox'], tetanusSaid: ['ask.tetanusSaid', 'ask.tetanusSaidHint'] }
+type Ask = AskGroup
 const label = (id: string, option?: string) => ({ k: (option ? `fact.${id}.${option}` : `fact.${id}`) as MsgKey })
+/** An answer as words: a stage where the illness has one, otherwise the illness itself. */
+const says = (id: string, v?: string) => (v && FACT[id].options.some(o => o.id === v) ? label(id, v) : label(id))
 
 export function Questions({ s, v, dispatch }: { s: State; v: View; dispatch: (a: Action) => void }) {
   const { t, say, short } = useText(), r = v.result!, [split, setSplit] = useState(false)
@@ -19,15 +24,7 @@ export function Questions({ s, v, dispatch }: { s: State; v: View; dispatch: (a:
   const changed = (ids: string[]) => { const set = new Set<GroupId | ExtraId>(); for (const id of ids) { const q = open.get(id); q?.changes.forEach(g => set.add(g)); if (!q?.changes.length) q?.extras.forEach(g => set.add(g)) } return [...set] }
   // long lists of vaccines are noise: three names and the rest as a number
   const effect = (ids: string[]) => { const names = changed(ids).map(short); return names.length > 3 ? `${names.slice(0, 3).join(', ')} +${names.length - 3}` : names.join(', ') }
-  const rows = ORDER.map(group => {
-    const facts = FACTS.filter(f => f.group === group && !OWN.includes(f.id) && applies(f, v.age!, v.sex))
-    const chosen = facts.filter(f => s.facts[f.id] && s.facts[f.id] !== 'no')
-    const waiting = facts.filter(f => open.has(f.id))
-    return { group, facts, chosen, waiting, isOpen: s.openGroups.includes(group), allNo: facts.length > 0 && facts.every(f => s.facts[f.id] === 'no') }
-  })
-  const own = OWN.filter(id => applies(FACT[id], v.age!, v.sex) && (open.has(id) || s.facts[id] !== undefined))
-  const asking = rows.filter(x => x.waiting.length && !x.isOpen && !x.chosen.length && !x.allNo)
-  const left = asking.length + own.filter(id => s.facts[id] === undefined).length
+  const { rows, own, asking, left } = questionRows(s, v)
   // most people have none of it: one question first, the single ones only after "yes"
   const gate = !split && asking.length > 1 && !s.openGroups.length && !rows.some(x => x.chosen.length || x.allNo)
   const healthy = !split && !gate && !asking.length && rows.filter(x => x.allNo).length > 1 && !s.openGroups.length && !rows.some(x => x.chosen.length)
@@ -48,9 +45,9 @@ export function Questions({ s, v, dispatch }: { s: State; v: View; dispatch: (a:
           <span className="answer">{t('no')}<button type="button" className="link" onClick={() => setSplit(true)}>{t('ask.change')}</button></span>
         </div>
       ) : rows.map(x => (x.isOpen ? <Open key={x.group} group={x.group} facts={x.facts} s={s} dispatch={dispatch} /> : x.chosen.length || x.allNo ? (
-        <div key={x.group} className="q done">
-          <p>{x.allNo ? t(`ask.${x.group}`) : x.chosen.map(f => say(label(f.id, s.facts[f.id]))).join(' · ')}</p>
-          <span className="answer">{x.allNo && t('no')}<button type="button" className="link" onClick={() => dispatch({ do: 'set', value: { openGroups: [...s.openGroups, x.group] } })}>{t('ask.change')}</button></span>
+        <div key={x.group} className={`q done${x.heard.length || x.rest.length ? ' heard' : ''}`}>
+          <p>{x.allNo ? t(`ask.${x.group}`) : x.chosen.map(f => say(says(f.id, s.facts[f.id]))).join(' · ')}{x.heard.length > 0 ? <small className="from-customer">{t('ask.fromCustomer')}</small> : x.rest.length > 0 && <small className="from-customer">{t('ask.restOpen', { list: x.rest.map(id => say(label(id))).slice(0, 3).join(', ') + (x.rest.length > 3 ? ' …' : '') })}</small>}</p>
+          <span className="answer">{x.allNo && t('no')}{(x.heard.length > 0 || x.rest.length > 0) && <button type="button" className="confirm" onClick={() => dispatch({ do: 'confirm', ids: x.heard, rest: x.rest })}><Icon name="check" size={16} />{t(x.heard.length ? 'ask.confirm' : 'ask.nothingElse')}</button>}<button type="button" className="link" onClick={() => dispatch({ do: 'set', value: { openGroups: [...s.openGroups, x.group] } })}>{t('ask.change')}</button></span>
         </div>
       ) : x.waiting.length ? (
         <div key={x.group} className="q">
@@ -63,10 +60,10 @@ export function Questions({ s, v, dispatch }: { s: State; v: View; dispatch: (a:
       ) : null))}
       {!gate && asking.length > 1 && <button type="button" className="all-no" onClick={() => dispatch({ do: 'allNo' })}>{t('ask.allNo')}</button>}
       {own.map(id => {
-        const yes = 'yes', no = id === 'chickenpox' ? 'never' : 'no', a = s.facts[id], what = effect([id])
+        const yes = 'yes', no = id === 'chickenpox' ? 'never' : 'no', a = s.facts[id], what = effect([id]), [ask, tip] = OWN_ASK[id]
         return (
           <div key={id} className={a === undefined ? 'q' : 'q done'}>
-            <p>{t(id === 'ticks' ? 'ask.ticks' : 'ask.chickenpox')}{a === undefined && id === 'ticks' && <small>{t('ask.ticksHint')}</small>}{a === undefined && what && <small className="effect">{t('ask.changes', { list: what })}</small>}</p>
+            <p>{t(ask)}{a === undefined && tip && <small>{t(tip)}</small>}{a === undefined && what && <small className="effect">{t('ask.changes', { list: what })}</small>}</p>
             <span className="yesno">
               <button type="button" aria-pressed={a === no} onClick={() => dispatch({ do: 'facts', value: { [id]: no } })}>{t('no')}</button>
               <button type="button" aria-pressed={a === yes} onClick={() => dispatch({ do: 'facts', value: { [id]: yes } })}>{t('yes')}</button>
@@ -104,7 +101,7 @@ function Open({ group, facts, s, dispatch }: { group: FactGroup; facts: typeof F
           const a = s.facts[f.id], on = !!a && a !== 'no'
           return <button key={f.id} type="button" className="chip" aria-pressed={on} aria-expanded={f.options.length > 1 ? shown === f.id : undefined}
             onClick={() => tap(f, on)}>
-            {on && <Icon name="check" size={16} />}{say(on ? label(f.id, a) : label(f.id))}</button>
+            {on && <Icon name="check" size={16} />}{say(on ? says(f.id, a) : label(f.id))}</button>
         })}
       </div>
       {shown && FACT[shown].options.length > 1 && (
@@ -122,16 +119,41 @@ function Open({ group, facts, s, dispatch }: { group: FactGroup; facts: typeof F
   )
 }
 
+/** What the pharmacist asks before the injection: also what the profile already said, because it is asked again at the counter. */
 export function Safety({ s, v, dispatch }: { s: State; v: View; dispatch: (a: Action) => void }) {
-  const { t, say } = useText(), r = v.result!
-  const zoster = r.groups.find(g => g.group === 'zoster')!.due, ask = ['acute', 'allergy', 'bleeding', ...(zoster.status === 'booster' || zoster.status === 'catchup' || s.facts.zosterNow ? ['zosterNow'] : [])] as const
+  const { t, say } = useText(), r = v.result!, ask = safetyAsks(s, v), immune = immuneSaid(s, v)
+  const [stages, setStages] = useState(false), pregnant = !!s.facts.pregnancy && s.facts.pregnancy !== 'no'
+  const yesNo = (id: string) => (['no', 'yes'] as const).map(a => <button key={a} type="button" aria-pressed={s.facts[id] === a} onClick={() => dispatch({ do: 'facts', value: { [id]: a } })}>{t(a)}</button>)
   return (
     <section className="card safety">
       <header><h2>{t('safety.title')}</h2></header>
-      {ask.map(id => (
+      {ask.map(id => id === 'immune' ? (
+        <div key={id} className="q slim">
+          <p>{t('safety.immune')}</p>
+          <span className="yesno">
+            <button type="button" aria-pressed={immune === 'no'} onClick={() => dispatch({ do: 'group', group: 'immune', answer: 'no' })}>{t('no')}</button>
+            <button type="button" aria-pressed={immune === 'yes'} onClick={() => immune !== 'yes' && dispatch({ do: 'group', group: 'immune', answer: 'yes' })}>{t('yes')}</button>
+          </span>
+          {immune === 'yes' && <div className="warn"><Icon name="alert" size={18} /><span>{t('safety.immuneTip')}<Source cite={{ id: 'liveImmuno' }} inline />{s.openGroups.includes('immune') && ` ${t('safety.immunePick')}`}</span></div>}
+        </div>
+      ) : id === 'pregnancy' ? (
+        <div key={id} className="q slim">
+          <p>{t('safety.pregnancy')}</p>
+          <span className="yesno">
+            <button type="button" aria-pressed={s.facts.pregnancy === 'no'} onClick={() => { setStages(false); dispatch({ do: 'facts', value: { pregnancy: 'no' } }) }}>{t('no')}</button>
+            <button type="button" aria-pressed={pregnant || stages} onClick={() => setStages(true)}>{t('yes')}</button>
+          </span>
+          {(pregnant || stages) && (
+            <div className="stages" role="group" aria-label={t('ask.stage')}>
+              {FACT.pregnancy.options.map(o => <button key={o.id} type="button" aria-pressed={s.facts.pregnancy === o.id} onClick={() => dispatch({ do: 'facts', value: { pregnancy: o.id } })}>{say(label('pregnancy', o.id))}</button>)}
+            </div>
+          )}
+          {pregnant && <div className="warn"><Icon name="alert" size={18} /><span>{t('safety.pregnancyTip')}<Source cite={{ id: 'pregnancyInactive' }} inline /><Source cite={{ id: 'livePregnancy' }} inline /></span></div>}
+        </div>
+      ) : (
         <div key={id} className="q slim">
           <p>{t(`safety.${id}` as 'safety.acute')}</p>
-          <span className="yesno">{(['no', 'yes'] as const).map(a => <button key={a} type="button" aria-pressed={s.facts[id] === a} onClick={() => dispatch({ do: 'facts', value: { [id]: a } })}>{t(a)}</button>)}</span>
+          <span className="yesno">{yesNo(id)}</span>
           {s.facts[id] === 'yes' && id === 'bleeding' && <div className="warn"><Icon name="alert" size={18} /><span>{t('safety.bleedingTip')}<Source cite={{ id: RULE.bleeding }} inline /></span></div>}
           {s.facts[id] === 'yes' && (id === 'acute' || id === 'allergy') && <div className="warn"><Icon name="alert" size={18} /><span>{r.stop.filter(m => m.k === `stop.${id}`).map(say).join(' ')}<Source cite={{ id: RULE[id] }} inline /></span></div>}
         </div>

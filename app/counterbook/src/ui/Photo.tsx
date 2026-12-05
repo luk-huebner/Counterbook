@@ -46,7 +46,7 @@ export function Strip({ photos, onAdd, onDrop, onRetry, busy, startedAt, seconds
   )
 }
 
-function Big({ photo, onClose }: { photo: Photo; onClose: () => void }) {
+export function Big({ photo, onClose }: { photo: Photo; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null), { t } = useText()
   useEffect(() => { ref.current?.showModal() }, [])
   return (

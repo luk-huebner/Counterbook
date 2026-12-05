@@ -254,6 +254,8 @@ export const FACTS: Fact[] = [
   { id: 'postpartum', group: 'life', sex: 'f', from: 16, to: 55, options: [{ id: 'yes' }] },
   { id: 'home', group: 'life', options: [{ id: 'nursing' }, { id: 'frail' }] },
   { id: 'baby', group: 'life', options: [{ id: 'yes' }] },
+  // Asked only without a booklet: "no" also stands for "does not know" (footnote 3 to table 4)
+  { id: 'tetanusSaid', group: 'life', options: [{ id: 'yes' }] },
   { id: 'contact', group: 'life', options: [{ id: 'risk' }, { id: 'work' }, { id: 'birds' }] },
   { id: 'ticks', group: 'life', options: [{ id: 'yes' }] },
   { id: 'covidRecent', group: 'life', options: [{ id: 'yes' }] },

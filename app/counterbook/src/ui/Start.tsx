@@ -7,6 +7,7 @@ import { Icon } from './icons.tsx'
 import { PickPhotos, TOUCH } from './Photo.tsx'
 import { AskBox } from './Ask.tsx'
 import { loadDiary } from './diary.ts'
+import { CUSTOMER_CHECK } from './flags.ts'
 
 /** Two ways in: the customer who wants a vaccination, and the pharmacy team at the counter. */
 export function Start({ s, dispatch, net, onFiles, onSample }: { s: State; dispatch: (a: Action) => void; net?: Status | 'key' | 'offline'; onFiles: (f: File[]) => void; onSample: (names: string[]) => void }) {
@@ -21,9 +22,14 @@ export function Start({ s, dispatch, net, onFiles, onSample }: { s: State; dispa
         <section className="way me">
           <span className="way-icon"><Icon name="person" size={26} /></span>
           <h2>{t('home.me')}</h2>
-          <p>{t('home.meHint')}</p>
-          <a className="button primary huge" href="#/check">{t('home.meStart')}<Icon name="arrow" size={22} /></a>
-          {diary && <a className="button" href="#/me"><Icon name="calendar" size={18} />{t('diary.open')}</a>}
+          {CUSTOMER_CHECK ? <>
+            <p>{t('home.meHint')}</p>
+            <a className="button primary huge" href="#/check">{t('home.meStart')}<Icon name="arrow" size={22} /></a>
+            {diary && <a className="button" href="#/me"><Icon name="calendar" size={18} />{t('diary.open')}</a>}
+          </> : <>
+            <p>{t('home.profileHint')}</p>
+            <a className="button primary huge" href="#/me">{t(diary ? 'diary.openProfile' : 'home.profileStart')}<Icon name="arrow" size={22} /></a>
+          </>}
         </section>
         <section className={`way pro${over ? ' over' : ''}`} onDragOver={e => { e.preventDefault(); setOver(true) }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); const f = [...e.dataTransfer.files].filter(x => x.type.startsWith('image/')); if (f.length && ok) onFiles(f) }}>
           <span className="way-icon"><Icon name="book" size={26} /></span>
@@ -90,7 +96,7 @@ function Camera() {
 function PhoneCode({ status }: { status: Status }) {
   const { t } = useText(), [open, setOpen] = useState(false), ref = useRef<HTMLCanvasElement>(null)
   const url = `http://${status.lan[0]}:${location.port}/?k=${status.key}`
-  useEffect(() => { if (open && ref.current) void QR.toCanvas(ref.current, url, { margin: 2, width: 200, color: { dark: '#0A1713', light: '#ffffff' } }) }, [open, url])
+  useEffect(() => { if (open && ref.current) void QR.toCanvas(ref.current, url, { margin: 2, width: 200, color: { dark: '#141414', light: '#ffffff' } }) }, [open, url])
   return (
     <div className="phone">
       <button type="button" className="link" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="phone" size={18} />{t('phone')}</button>

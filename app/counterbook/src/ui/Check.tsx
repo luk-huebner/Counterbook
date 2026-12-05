@@ -9,7 +9,7 @@ import { Icon } from './icons.tsx'
 import { CantonSelect } from './Person.tsx'
 import { Tag, bucketOf, payLabel } from './Results.tsx'
 import { packIntake, personFor } from './intake.ts'
-import { loadDiary, merge, saveDiary } from './diary.ts'
+import { loadDiary, loadDraft, merge, saveDiary } from './diary.ts'
 import { shareLink } from './net.ts'
 import { Sources } from './Source.tsx'
 
@@ -167,17 +167,20 @@ function Pick({ a, onDone }: { a: Answers; onDone: (f: Facts) => void }) {
 function Result({ a, lan, access, onAgain }: { a: Answers; lan: string[]; access: string; onAgain: () => void }) {
   const { t, say, group, short, lang } = useText(), canvas = useRef<HTMLCanvasElement>(null), [saved, setSaved] = useState(!!loadDiary()?.age)
   const facts = useMemo(() => factsFor(a), [a]), sex = sexOf(a)
+  // the doses on this phone go with the code, so that the pharmacy sees them too
+  // a photo of a confirmation is not claimed here: this page does not look for it
+  const doses = useMemo(() => (loadDiary()?.doses ?? loadDraft()).filter(x => x.date <= TODAY).map(({ proof: _, ...x }) => x), [])
   const r = useMemo(() => analyse(personFor({ age: a.age!, sex, canton: a.canton, facts }, TODAY)), [a, facts, sex])
   const fits = (g: GroupResult) => { const b = bucketOf(g.due, TODAY); return b === 'due' || b === 'later' }
   const rec = r.groups.filter(fits), mine = a.want.length ? rec.filter(g => a.want.includes(g.group)) : rec, more = a.want.length ? rec.filter(g => !a.want.includes(g.group)) : []
   const not = a.want.filter(w => !rec.some(g => g.group === w)).map(w => r.groups.find(g => g.group === w)!)
   useEffect(() => {
     let off = false
-    void packIntake({ lang, age: a.age!, sex, canton: a.canton, facts, want: a.want }).then(code => {
-      if (!off && canvas.current) void QR.toCanvas(canvas.current, shareLink(`#/c/${code}`, lan, access), { errorCorrectionLevel: 'L', margin: 2, width: 260, color: { dark: '#0A1713', light: '#ffffff' } })
+    void packIntake({ lang, age: a.age!, sex, canton: a.canton, facts, want: a.want, doses }).then(code => {
+      if (!off && canvas.current) void QR.toCanvas(canvas.current, shareLink(`#/c/${code}`, lan, access), { errorCorrectionLevel: 'L', margin: 2, width: 260, color: { dark: '#141414', light: '#ffffff' } })
     })
     return () => { off = true }
-  }, [a, facts, sex, lang, lan, access])
+  }, [a, facts, sex, lang, lan, access, doses])
   const save = () => {
     if (!confirm(t('diary.saveAsk'))) return
     saveDiary(merge(loadDiary(), { age: a.age, sex, canton: a.canton, facts }, TODAY)); setSaved(true); location.hash = '#/me'
@@ -207,7 +210,7 @@ function Result({ a, lan, access, onAgain }: { a: Answers; lan: string[]; access
       {not.length > 0 && <section className="card"><ul className="fits">{not.map(g => <li key={g.group} className="fit"><div className="fit-top"><b>{group(g.group)}</b><Tag d={g.due} visit={TODAY} /></div><p>{say(g.due.headline)}</p></li>)}</ul></section>}
       <section className="card qr-card for-pharmacy">
         <canvas ref={canvas} width={260} height={260} />
-        <div><h2>{t('check.forPharmacy')}</h2><p>{t('check.forPharmacyHint')}</p></div>
+        <div><h2>{t('check.forPharmacy')}</h2><p>{t('check.forPharmacyHint')}{doses.length > 0 && ` ${t('check.forPharmacyDoses', { n: doses.length })}`}</p></div>
       </section>
       <div className="paper-do">
         {saved ? <a className="button primary" href="#/me">{t('diary.open')}</a> : <button type="button" className="primary" onClick={save}><Icon name="phone" size={18} />{t('check.save')}</button>}

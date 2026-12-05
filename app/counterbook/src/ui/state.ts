@@ -5,6 +5,7 @@ import { SECTIONS } from '../engine/types.ts'
 import { forgetReadings, parseBooklet, spread, type Entry, type RawPage, type Reading } from '../reader/parse.ts'
 import { plans } from '../engine/plan.ts'
 import type { Asked } from './ask.ts'
+import { countryIn, type Trip } from './trip.ts'
 
 export const TODAY: Iso = '2026-12-05'
 export interface Photo { id: number; status: 'reading' | 'done' | 'failed'; blob?: Blob; view?: string; raw?: RawPage }
@@ -38,15 +39,23 @@ export interface State {
   skip: GroupId[]
   /** Given at this visit; the customer's phone can keep them. */
   given: GroupId[]
-  /** Age, canton and health came from the customer's own check. */
+  /** Age, canton and health came from the customer's own profile. */
   intake?: boolean
+  /** Health answers the customer gave in the profile and the pharmacist has not confirmed yet. */
+  heard: string[]
+  /** The pharmacist confirmed age and canton with the person. */
+  personOk: boolean
+  /** What the pharmacist checked and approved, as a fingerprint: a later change makes the approval lapse. */
+  approved?: string
+  /** A trip abroad: not asked yet, none planned, or where exactly, when and how. */
+  trip?: Trip | 'no'
 }
 
 const remembered = <T extends string>(k: string, ok: (v: string) => boolean, other: T): T => { try { const v = localStorage.getItem(k); return v && ok(v) ? (v as T) : other } catch { return other } }
 export const remember = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
 
-const person = (): Pick<State, 'screen' | 'record' | 'photos' | 'startedAt' | 'seconds' | 'complete' | 'person' | 'edits' | 'added' | 'facts' | 'openGroups' | 'expand' | 'focus' | 'asked' | 'skip' | 'given' | 'intake'> =>
-  ({ screen: 'start', record: 'none', photos: [], startedAt: 0, seconds: undefined, complete: false, person: {}, edits: {}, added: [], facts: {}, openGroups: [], expand: [], focus: [], asked: undefined, skip: [], given: [], intake: undefined })
+const person = (): Pick<State, 'screen' | 'record' | 'photos' | 'startedAt' | 'seconds' | 'complete' | 'person' | 'edits' | 'added' | 'facts' | 'openGroups' | 'expand' | 'focus' | 'asked' | 'skip' | 'given' | 'intake' | 'heard' | 'personOk' | 'approved' | 'trip'> =>
+  ({ screen: 'start', record: 'none', photos: [], startedAt: 0, seconds: undefined, complete: false, person: {}, edits: {}, added: [], facts: {}, openGroups: [], expand: [], focus: [], asked: undefined, skip: [], given: [], intake: undefined, heard: [], personOk: false, approved: undefined, trip: undefined })
 export const initial = (): State => ({
   lang: remembered('lang', v => ['de', 'fr', 'en'].includes(v), navigator.language.startsWith('fr') ? 'fr' : navigator.language.startsWith('de') ? 'de' : 'en'),
   pharmacy: remembered('canton', v => /^[A-Z]{2}$/.test(v), 'ZH'), visit: TODAY, ...person(),
@@ -64,10 +73,11 @@ export type Action =
   | { do: 'facts'; value: Facts }
   | { do: 'group'; group: FactGroup; answer: 'yes' | 'no' | 'clear' }
   | { do: 'allNo' }
+  | { do: 'confirm'; ids: string[]; rest?: string[] }
   | { do: 'ask'; text: string; asked: Asked }
   | { do: 'skip'; group: GroupId }
   | { do: 'given'; group: GroupId }
-  | { do: 'intake'; value: { birth: Iso; sex?: 'f' | 'm'; residence: Canton; facts: Facts; focus: GroupId[] } }
+  | { do: 'intake'; value: { birth: Iso; sex?: 'f' | 'm'; residence: Canton; facts: Facts; focus: GroupId[]; doses?: Dose[]; trip?: Trip; firstName?: string; name?: string } }
   | { do: 'new' }
 
 export function reduce(s: State, a: Action): State {
@@ -88,11 +98,14 @@ export function reduce(s: State, a: Action): State {
     // whoever types entries from a booklet has the booklet; from memory it is none
     case 'add': return { ...s, added: [...s.added, a.dose], record: a.dose.reported ? s.record : 'booklet' }
     case 'removeAdded': return { ...s, added: s.added.filter(d => d.id !== a.id) }
-    case 'facts': return { ...s, facts: { ...s.facts, ...a.value } }
+    // an answer the pharmacist gives or changes is no longer only the customer's word
+    case 'facts': return { ...s, facts: { ...s.facts, ...a.value }, heard: s.heard.filter(id => !(id in a.value)) }
+    // "correct, nothing else": what was named stays, the rest of the group is a no
+    case 'confirm': return { ...s, facts: { ...s.facts, ...Object.fromEntries((a.rest ?? []).filter(id => s.facts[id] === undefined).map(id => [id, 'no'])) }, heard: s.heard.filter(id => !a.ids.includes(id)) }
     case 'group': {
       const ids = FACTS.filter(f => questionGroup(f.id, f.group) === a.group).map(f => f.id), facts = { ...s.facts }
       for (const id of ids) { if (a.answer === 'no') facts[id] = 'no'; else delete facts[id] }
-      return { ...s, facts, openGroups: a.answer === 'yes' ? [...s.openGroups.filter(g => g !== a.group), a.group] : s.openGroups.filter(g => g !== a.group) }
+      return { ...s, facts, heard: s.heard.filter(id => !ids.includes(id)), openGroups: a.answer === 'yes' ? [...s.openGroups.filter(g => g !== a.group), a.group] : s.openGroups.filter(g => g !== a.group) }
     }
     case 'allNo': return { ...s, facts: allNo(s.facts, s.expand), openGroups: s.openGroups.filter(g => s.expand.some(f => FACT[f].group === g)) }
     case 'ask': {
@@ -107,11 +120,20 @@ export function reduce(s: State, a: Action): State {
         person: { ...s.person, ...(q.birth ? { birth: q.birth, approx: q.approx } : {}), ...(q.sex ? { sex: q.sex } : {}), ...(q.residence ? { residence: q.residence } : {}) },
         focus: q.focus.length ? q.focus : s.focus, expand: [...new Set([...s.expand, ...q.mentioned])],
         openGroups: [...new Set([...s.openGroups, ...named.map(f => FACT[f].group)])], asked: { text: a.text, rest: q.rest, outside: q.outside },
+        // a trip named in the question opens the trip, with the country if one was named
+        trip: q.outside.includes('travel') ? travelled(s.trip, a.text) : s.trip,
       }
     }
     case 'skip': return { ...s, skip: s.skip.includes(a.group) ? s.skip.filter(g => g !== a.group) : [...s.skip, a.group] }
     case 'given': return { ...s, given: s.given.includes(a.group) ? s.given.filter(g => g !== a.group) : [...s.given, a.group] }
-    case 'intake': { const v = a.value; return { ...s, ...person(), screen: 'sheet', record: 'none', person: { birth: v.birth, approx: true, sex: v.sex, residence: v.residence }, facts: v.facts, focus: v.focus, intake: true } }
+    case 'intake': {
+      const v = a.value, { facts, heard, unsure } = fromCustomer(v.facts)
+      return {
+        // with entries read from photos of the booklet, the person has a booklet; without, only what they remember
+        ...s, ...person(), screen: 'sheet', record: v.doses?.some(d => d.photo !== undefined) ? 'booklet' : 'none', person: { birth: v.birth, approx: true, sex: v.sex, residence: v.residence, ...(v.firstName ? { firstName: v.firstName } : {}), ...(v.name ? { name: v.name } : {}) }, facts, focus: v.focus, added: v.doses ?? [], intake: true,
+        heard, expand: unsure, openGroups: [...new Set(unsure.map(id => FACT[id].group))], ...(v.trip ? { trip: v.trip } : {}),
+      }
+    }
     case 'new': {
       for (const p of s.photos) if (p.view) URL.revokeObjectURL(p.view)
       cache = undefined; forgetReadings()
@@ -120,13 +142,35 @@ export function reduce(s: State, a: Action): State {
   }
 }
 
+const travelled = (old: State['trip'], text: string): Trip => {
+  const trip = old && old !== 'no' ? old : { kinds: [] }
+  return trip.country ? trip : { ...trip, ...(countryIn(text) ? { country: countryIn(text) } : {}) }
+}
+
+/**
+ * What a customer's profile says about health, as the counter takes it: only what the person named, never a "no"
+ * (the pharmacist asks), no safety question and none of the questions asked one by one at the counter.
+ * A stage the person did not know stays open: an illness whose stages have no "unknown" is asked again.
+ */
+export function fromCustomer(said: Facts): { facts: Facts; heard: string[]; unsure: string[] } {
+  const facts: Facts = {}, heard: string[] = [], unsure: string[] = []
+  for (const [id, x] of Object.entries(said)) {
+    const f = FACT[id]
+    if (!x || x === 'no' || !f || f.group === 'safety' || OWN.includes(id)) continue
+    heard.push(id)
+    if (x === 'unknown') unsure.push(id)
+    if (x !== 'unknown' || f.options.some(o => o.id === 'unknown')) facts[id] = x
+  }
+  return { facts, heard, unsure }
+}
+
 const allNo = (old: Facts, except: string[]): Facts => {
   const facts = { ...old }
   for (const f of FACTS) if (facts[f.id] === undefined && f.group !== 'safety' && !OWN.includes(f.id) && !except.includes(f.id)) facts[f.id] = 'no'
   return facts
 }
 /** Two questions stand alone because "no" is not the harmless answer. */
-export const OWN = ['ticks', 'chickenpox']
+export const OWN = ['ticks', 'chickenpox', 'tetanusSaid']
 export const questionGroup = (id: string, g: FactGroup): FactGroup | 'own' => (OWN.includes(id) ? 'own' : g)
 
 // ---- dates typed by hand ------------------------------------------------------------------------------
@@ -178,7 +222,9 @@ export function view(s: State): View {
     cache = { pages, visit: s.visit, birth: s.person.birth, reading: read(s.photos, s.visit, s.person.birth) }
   const r = pages.length ? cache.reading : undefined, p = r?.person
   const birth = s.person.birth ?? p?.birth[0], residence = s.person.residence ?? p?.residence, sex = s.person.sex ?? p?.sex
-  const rows: Row[] = [...(r?.entries ?? []).map(e => applyEdit(e, s.edits[e.id])), ...s.added.map(d => ({ id: d.id, dose: d, state: 'added' as const }))]
+  // "counts" and "do not count" work on added doses too, the ones from the customer's phone above all
+  const own = (d: Dose, x?: Edit): Dose => ({ ...d, ...(x?.reported !== undefined ? { reported: x.reported } : {}), ...(x?.excluded ? { excluded: true } : {}) })
+  const rows: Row[] = [...(r?.entries ?? []).map(e => applyEdit(e, s.edits[e.id])), ...s.added.map(d => ({ id: d.id, dose: own(d, s.edits[d.id]), state: 'added' as const }))]
   const busy = s.photos.some(x => x.status === 'reading')
   const missing = s.photos.length > 0 && !s.complete ? SECTIONS.filter(x => !r?.sections.includes(x)) : []
   const who: Person | undefined = birth ? { birth, sex, residence, pharmacy: s.pharmacy, visit: s.visit, facts: s.facts, doses: rows.map(x => x.dose), record: s.record, missing } : undefined

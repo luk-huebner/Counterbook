@@ -11,6 +11,10 @@ import { Hero, Results, bucketOf } from './Results.tsx'
 import { Bill, PlanBox, usePlan } from './Plan.tsx'
 import { HandDialog } from './Handout.tsx'
 import { AskBox, Understood } from './Ask.tsx'
+import { CounterBoard } from './Charts.tsx'
+import { Approve } from './Approve.tsx'
+import { Story } from './Story.tsx'
+import { Travel } from './Travel.tsx'
 import { fmt } from '../engine/dates.ts'
 
 /**
@@ -18,9 +22,14 @@ import { fmt } from '../engine/dates.ts'
  * On a phone one column, in the order the counter needs it: person, answer, what to check, questions, list, plan, code.
  */
 export function Sheet({ s, v, dispatch, net, onFiles, onRetry }: { s: State; v: View; dispatch: (a: Action) => void; net?: Status | 'key' | 'offline'; onFiles: (f: File[]) => void; onRetry: (p: Photo) => void }) {
-  const { t } = useText(), { plan, setId } = usePlan(v), [hand, setHand] = useState(false), r = v.reading
+  const { t, short } = useText(), { plan, setId } = usePlan(v), [hand, setHand] = useState(false), r = v.reading
   const due = v.result?.groups.some(g => { const b = bucketOf(g.due, s.visit); return b === 'due' || b === 'later' })
   const safety = v.result && !v.busy && (due || ['acute', 'allergy', 'bleeding', 'zosterNow'].some(id => s.facts[id] === 'yes'))
+  const gap = !v.busy && v.missing.length > 0 && s.photos.length > 0
+  // no basic series in this booklet: is there another one, from childhood perhaps? Asked before the verdict is shown
+  const primary = v.result && !v.busy && !gap && s.record === 'booklet' && !s.complete ? v.result.groups.filter(g => g.due.primary && ['due', 'later'].includes(bucketOf(g.due, s.visit))) : []
+  // entries read on the customer's phone from booklet photos that do not count yet
+  const openBook = v.rows.filter(x => x.dose.photo !== undefined && x.dose.reported && !x.dose.excluded)
   return (
     <main className="sheet">
       <div className="left">
@@ -32,16 +41,26 @@ export function Sheet({ s, v, dispatch, net, onFiles, onRetry }: { s: State; v: 
             {r.loose.filter(n => !r.blurred.includes(n)).map(n => <p key={`l${n}`} className="warn"><Icon name="alert" size={18} /><span>{t('scan.loose', { n: n + 1 })}</span></p>)}
           </div>
         ) : null}
-        {s.intake && <p className="intake-note"><Icon name="qr" size={20} /><span>{t('intake.note')}</span></p>}
+        {s.intake && <p className="intake-note"><Icon name="qr" size={20} /><span>{t('intake.note')}{(s.person.firstName || s.person.name) && ` ${t('intake.name')}`}{s.added.some(d => d.from === 'phone' && !d.photo) && ` ${t('intake.doses', { n: s.added.filter(d => d.from === 'phone' && !d.photo).length })}`}{s.added.some(d => d.proof) && ` ${t('intake.proof', { n: s.added.filter(d => d.proof).length })}`}{s.added.some(d => d.photo) && ` ${t('intake.book', { n: s.added.filter(d => d.photo).length })}`}{s.trip && s.trip !== 'no' && (s.trip.country || s.trip.where) && ` ${t('intake.trip')}`}</span>
+          {/* after comparing with the booklet or its photos, one tap instead of one per entry */}
+          {openBook.length > 1 && <button type="button" className="link" onClick={() => { for (const r of openBook) dispatch({ do: 'edit', id: r.id, value: { reported: false } }) }}>{t('intake.bookAll', { n: openBook.length })}</button>}
+        </p>}
         {(!v.busy || v.reading) && <PersonCard s={s} v={v} dispatch={dispatch} />}
-        {!v.busy && v.missing.length > 0 && s.photos.length > 0 && (
+        {gap && (
           <section className="card gap">
             <p><b>{t('scan.missing', { list: v.missing.map(x => t(`section.${x}`)).join('; ') })}</b> {t('scan.missingAsk')}</p>
             <div className="buttons"><button type="button" onClick={() => dispatch({ do: 'set', value: { complete: true } })}>{t('scan.noMore')}</button><PickPhotos onFiles={onFiles} camera className="button"><Icon name="camera" size={18} />{t('scan.add')}</PickPhotos></div>
           </section>
         )}
+        {primary.length > 0 && (
+          <section className="card gap others">
+            <p><b>{t('scan.others', { list: primary.map(g => short(g.group)).join(', ') })}</b></p>
+            <div className="buttons"><button type="button" onClick={() => dispatch({ do: 'set', value: { complete: true } })}>{t('scan.noMore')}</button><PickPhotos onFiles={onFiles} camera className="button"><Icon name="camera" size={18} />{t('scan.addOther')}</PickPhotos></div>
+          </section>
+        )}
         {!v.busy && <Look s={s} v={v} dispatch={dispatch} />}
         {v.result && !v.busy && <Questions s={s} v={v} dispatch={dispatch} />}
+        {v.result && !v.busy && <Travel s={s} v={v} dispatch={dispatch} />}
         {safety && <Safety s={s} v={v} dispatch={dispatch} />}
         {v.result && !v.busy && <section className="card reask"><h2>{t('start.ask')}</h2><AskBox s={s} dispatch={dispatch} /><Understood s={s} /></section>}
         {(!v.busy || v.rows.length > 0) && <Entries s={s} v={v} dispatch={dispatch} />}
@@ -52,10 +71,13 @@ export function Sheet({ s, v, dispatch, net, onFiles, onRetry }: { s: State; v: 
         {v.birth && !v.birthSure && <p className="warn big-warn birth-unsure"><Icon name="alert" /><span><b>{t('person.birth')} {fmt(v.birth)}<Colon /></b> {t('person.check')}</span></p>}
         {v.result && <>
           <Hero s={s} v={v} />
+          {s.intake && !v.busy && <CounterBoard s={s} v={v} />}
           <Results s={s} v={v} dispatch={dispatch} />
+          {!v.busy && <Story s={s} v={v} />}
           <div className="side">
             <PlanBox s={s} v={v} plan={plan} onPlan={setId} dispatch={dispatch} />
             <Bill s={s} v={v} plan={plan} />
+            {!v.busy && <Approve s={s} v={v} injection={!!safety} dispatch={dispatch} />}
             <section className="card qr-card">
               <Icon name="qr" size={44} />
               <div><h2>{t('hand.home')}</h2><p>{t('hand.homeHint')}</p></div>

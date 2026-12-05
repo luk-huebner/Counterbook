@@ -45,6 +45,44 @@ describe('diphtheria, tetanus, polio', () => {
   })
 })
 
+// Footnote 3 to table 4: without proof, probably vaccinated means one dose and the antibodies; otherwise as never vaccinated.
+describe('tetanus without a booklet', () => {
+  const noBooklet = (answer?: string) => {
+    const facts = healthy(answer ? { tetanusSaid: answer } : {})
+    if (!answer) delete facts.tetanusSaid
+    return person('1986-06-01', { record: 'none', facts })
+  }
+  const dtpDates = (p: Person) => plan(p).visits.filter(v => v.items.some(i => i.group === 'dtp')).map(v => v.date)
+  test('until the question is answered the status stays open and the question is asked', () => {
+    expect(ask(noBooklet(), 'dtp').due).toMatchObject({ status: 'info', headline: { k: 'head.noRecord' } })
+    expect(analyse(noBooklet()).questions.find(q => q.fact === 'tetanusSaid')?.changes).toContain('dtp')
+  })
+  test('vaccinated before but no proof: one dose today, then the antibodies decide', () => {
+    const r = ask(noBooklet('yes'), 'dtp')
+    expect(r.due).toMatchObject({ status: 'catchup', headline: { k: 'head.tetanusSaid' }, doses: 1, from: VISIT, give: { k: 'give.dtIpv' } })
+    expect(r.due.primary).toBeFalsy()
+    expect(r.due.notes.map(x => x.k)).toContain('note.tetanusAntibodies')
+    expect(r.due.cites.map(x => ('id' in x ? x.id : x.canton))).toContain('dtpUnknown')
+    expect([r.payment.now, r.payment.later]).toEqual(['order', 'order'])
+    expect(dtpDates(noBooklet('yes'))).toEqual([VISIT])
+  })
+  test('no or not known: as never vaccinated, three doses, started on a doctor\'s order', () => {
+    const r = ask(noBooklet('no'), 'dtp')
+    expect(r.due).toMatchObject({ status: 'catchup', headline: { k: 'head.tetanusNone' }, doses: 3, primary: true, give: { k: 'give.dtIpv' }, giveNext: { k: 'give.dtIpv' } })
+    expect(r.due.cites.map(x => ('id' in x ? x.id : x.canton))).toContain('dtpUnknownAlt')
+    // a basic series needs a doctor's order in every canton, so it is listed for the doctor, not in the pharmacy's plan
+    expect([r.permission.verdict, r.payment.now, r.payment.later]).toEqual(['order', 'order', 'order'])
+    expect(dtpDates(noBooklet('no'))).toEqual([])
+    expect(analyse(noBooklet('no')).elsewhere.map(i => i.group)).toContain('dtp')
+  })
+  test('a booklet without any tetanus dose is not changed and not asked', () => {
+    expect(ask(person('1986-06-01', { facts: healthy({ tetanusSaid: 'yes' }) }), 'dtp').due).toMatchObject({ status: 'catchup', headline: { k: 'head.noTetanus' }, doses: 3 })
+    const facts = healthy()
+    delete facts.tetanusSaid
+    expect(analyse(person('1986-06-01', { facts })).questions.some(q => q.fact === 'tetanusSaid')).toBe(false)
+  })
+})
+
 describe('pneumococcal', () => {
   test('nothing more after PCV20, nothing to pay shown', () => expect(ask(person('1955-01-01', { doses: [dose('2025-01-01', ['PCV20'])] }), 'pneumo').due.status).toBe('ok'))
   test('18 to 64 with a listed illness: paid from 2027, the passage of July 2026 counts', () => {

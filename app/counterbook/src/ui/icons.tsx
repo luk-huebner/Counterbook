@@ -30,5 +30,5 @@ export const Icon = ({ name, size = 20 }: { name: IconName; size?: number }) => 
 )
 /** The app's mark: an open booklet with a tick. */
 export const Mark = ({ size = 36 }: { size?: number }) => (
-  <svg className="mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#0A1713" /><path d="M7 9.5h8v13H7zM17 9.5h8v13h-8z" fill="#fff" /><path d="M9.3 13.2h3.4M9.3 16h3.4M9.3 18.8h3.4" stroke="#0A1713" strokeWidth="1.3" /><path d="M18.9 16.4l2 2 3.2-4.3" fill="none" stroke="#29A37C" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" /></svg>
+  <svg className="mark" width={size} height={size} viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#141414" /><path d="M7 9.5h8v13H7zM17 9.5h8v13h-8z" fill="#fff" /><path d="M9.3 13.2h3.4M9.3 16h3.4M9.3 18.8h3.4" stroke="#141414" strokeWidth="1.3" /><path d="M18.9 16.4l2 2 3.2-4.3" fill="none" stroke="#ff0004" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" /></svg>
 )
