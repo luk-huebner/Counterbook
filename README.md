@@ -14,6 +14,8 @@ The team reports it received the GSK track in the [private closing conversation]
 
 ## Start here with your agent
 
+**Runnable scheduling reference:** [scheduler module](scheduler/README.md) — prioritised proposed visits, same-day grouping, reviewed intervals, follow-ups and unknown handling; includes synthetic tests and a 28-pair clinical review queue. Not a validated clinical matrix.
+
 **Open product proposal and priority field research (Saturday, 5 December):** [Two-track platform — pharmacy dashboard + patient-owned vaccination companion](research/GSK_TWO_TRACK_PRODUCT_PROPOSAL.md). Test whether patients, especially older and less digitally confident adults, consent to local booklet scanning, want a digital copy, and would use a separate app. These are separate unvalidated hypotheses; paper remains an option. See section 6 for the neutral interview script and adoption funnel. Keep the mandatory pharmacy-first prototype and no-storage constraint.
 
 **Implementation handoff:** [GSK implementation proposal — data sources, rule engine, safety, local booklet reader, uncertainty and multi-vaccine schedule optimisation](research/GSK_IMPLEMENTATION_PROPOSAL.md). Proposed specification for team review; includes direct workbook coverage audit, mathematical formulation, acceptance tests and constraints. Not a clinically validated ruleset.
