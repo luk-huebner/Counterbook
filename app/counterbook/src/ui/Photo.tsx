@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Box } from '../reader/parse.ts'
 import type { Photo } from './state.ts'
 import { Colon, useText } from './text.tsx'
@@ -17,7 +17,7 @@ export function Crop({ photo, box, pad = 0.25, className = '' }: { photo?: Photo
   )
 }
 
-export function Strip({ photos, onAdd, onDrop, onRetry, busy, startedAt, seconds, entries }: { photos: Photo[]; onAdd: (f: File[]) => void; onDrop: (id: number) => void; onRetry: (p: Photo) => void; busy: boolean; startedAt: number; seconds?: number; entries: number }) {
+export function Strip({ photos, onAdd, onDrop, onRetry, busy, startedAt, seconds, entries, children }: { photos: Photo[]; onAdd: (f: File[]) => void; onDrop: (id: number) => void; onRetry: (p: Photo) => void; busy: boolean; startedAt: number; seconds?: number; entries: number; children?: ReactNode }) {
   const { t, num } = useText()
   const [big, setBig] = useState<Photo>()
   const done = photos.filter(p => p.status !== 'reading').length
@@ -41,6 +41,7 @@ export function Strip({ photos, onAdd, onDrop, onRetry, busy, startedAt, seconds
       {photos.map((p, i) => p.status === 'failed' && (
         <p key={p.id} className="warn"><Icon name="alert" size={18} /><span><b>{t('scan.photo', { n: i + 1 })}<Colon /></b> {t('scan.failed')}</span>{p.blob && <button type="button" className="link" onClick={() => onRetry(p)}>{t('scan.retry')}</button>}</p>
       ))}
+      {children}
       {big && <Big photo={big} onClose={() => setBig(undefined)} />}
     </section>
   )

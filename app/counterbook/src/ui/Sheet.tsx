@@ -6,7 +6,7 @@ import { Icon } from './icons.tsx'
 import { PickPhotos, Strip } from './Photo.tsx'
 import { PersonCard } from './Person.tsx'
 import { Questions, Safety } from './Questions.tsx'
-import { Entries, Look } from './Entries.tsx'
+import { AddHere, Entries, Look } from './Entries.tsx'
 import { Hero, Results, bucketOf } from './Results.tsx'
 import { Bill, PlanBox, usePlan } from './Plan.tsx'
 import { HandDialog } from './Handout.tsx'
@@ -38,7 +38,7 @@ export function Sheet({ s, v, dispatch, net, onFiles, onRetry }: { s: State; v: 
   return (
     <main className="sheet">
       <div className="left">
-        {s.photos.length > 0 && <Strip photos={s.photos} onAdd={onFiles} onDrop={id => dispatch({ do: 'drop', id })} onRetry={onRetry} busy={v.busy} startedAt={s.startedAt} seconds={s.seconds} entries={r?.entries.length ?? 0} />}
+        {s.photos.length > 0 && <Strip photos={s.photos} onAdd={onFiles} onDrop={id => dispatch({ do: 'drop', id })} onRetry={onRetry} busy={v.busy} startedAt={s.startedAt} seconds={s.seconds} entries={r?.entries.length ?? 0}>{!v.busy && <AddHere s={s} v={v} dispatch={dispatch} />}</Strip>}
         {(r && hasFlaggedPages(r)) ? (
           <div className="scan-warns">
             {r.empty.filter(n => !r.blurred.includes(n)).map(n => <p key={`e${n}`} className="warn"><Icon name="alert" size={18} /><span><b>{t('scan.photo', { n: readPhotos[n] })}<Colon /></b> {t('scan.empty')}</span></p>)}

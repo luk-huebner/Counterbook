@@ -545,6 +545,10 @@ dialog .close { position: absolute; z-index: 2; top: 14px; right: 14px; width: 4
 .book-list .remove { grid-column: 3; grid-row: 1 / span 2; align-self: center; width: 40px; min-height: 40px; padding: 0; color: var(--soft) }
 .book-list .remove:hover { background: var(--accent-bg); color: var(--accent-deep) }
 .book-list li.unsure .date { color: var(--check-ink) }
+.add-entry { justify-self: start }
+.strip .add-entry { margin-top: 10px }
+.added-here { margin: 8px 0 0; padding: 0; list-style: none; color: var(--soft); font-size: .9rem }
+.added-here b { color: var(--ink) }
 .book .add-pages { justify-self: start; margin-top: 4px; background: var(--ink); color: #fff; cursor: pointer }
 .book .add-pages:hover { background: #2b2b2b }
 .book .add-pages[data-disabled] { opacity: .5; pointer-events: none }
@@ -899,3 +903,13 @@ dialog.got.glow, dialog.got.done { background: radial-gradient(120% 90% at 50% 4
   .paper .hero .checked, .paper .hero .checked.prelim { color: var(--ink) }
   .hand-item, .dates ol { box-shadow: none; border: 1px solid var(--hair); break-inside: avoid }
 }
+
+/* ---- dates the person or the pharmacist can set: «not legible» or wrongly read */
+.book-list .date-edit { justify-content: flex-start; gap: 5px; min-height: 0; padding: 0; border-radius: 0; background: none; font-weight: inherit; text-align: left; text-decoration: underline dotted var(--line); text-underline-offset: 4px }
+.book-list .date-edit:hover { background: none; color: var(--accent-deep) }
+.book-list .date-edit svg { flex: none; color: var(--soft) }
+.book-list .date-edit.none, .entries .date.none { color: var(--accent-deep) }
+.entries .date.none { display: inline-flex; align-items: center; gap: 4px }
+.book-list .date-form { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 6px }
+.book-list .date-form input { flex: 1 1 11rem; min-width: 0 }
+.book-list .date-form .bad { width: 100% }

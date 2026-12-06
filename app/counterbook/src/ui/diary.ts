@@ -62,7 +62,7 @@ export const phoneDose = (x: CodeDose, i: number): Dose => ({
 /** An entry the phone read from a booklet photo, at the counter: it counts once the pharmacist compared it with the booklet or the photo. photo: its number on the phone. */
 export const bookDose = (x: BookEntry, i: number): Dose => ({
   id: `book${i}`, dates: x.date ? spread({ iso: x.date, precision: x.precision }) : [], precision: x.precision, antigens: x.antigens, label: x.label,
-  reported: true, from: 'phone', photo: x.photo, ...(x.unsure ? { unsure: true } : {}),
+  reported: true, from: 'phone', ...(x.photo ? { photo: x.photo } : {}), ...(x.unsure ? { unsure: true } : {}), // photo 0: typed in by the person, not read
 })
 /** The booklet entries as the profile's chart shows them: one dot per vaccine group. Tetanus counts for the tetanus line, as at the counter. */
 const LANE: Record<GroupId, Antigen[]> = { ...(Object.fromEntries(GROUPS.map(g => [g, ANTIGENS[g]])) as Record<GroupId, Antigen[]>), dtp: ['T'] }

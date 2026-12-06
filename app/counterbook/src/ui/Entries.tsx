@@ -84,7 +84,9 @@ export function Entries({ s, v, dispatch }: { s: State; v: View; dispatch: (a: A
             return (
               <li key={r.id} className={mark}>
                 <button type="button" className="entry" aria-expanded={on} onClick={() => setOpen(on ? undefined : r.id)}>
-                  <span className="num date">{d.precision === 'range' || !d.dates.length ? t('entry.unreadable') : doseDate(d, t)}</span>
+                  {d.precision === 'range' || !d.dates.length
+                    ? <span className="num date none">{t('entry.unreadable')}<Icon name="pencil" size={14} /></span>
+                    : <span className="num date">{doseDate(d, t)}</span>}
                   <span className="vac">{d.label}</span>
                   <span className="mark">{d.excluded ? t('entry.excluded') : ignored.has(r.id) ? t('entry.ignored') : d.reported ? brought(d, t, true) : mark === 'unsure' ? t('entry.uncertain') : mark === 'ok' ? t('entry.confirmed') : r.state === 'added' ? t('entry.added') : r.entry?.copied ? t('entry.copied') : ''}</span>
                 </button>
@@ -96,7 +98,7 @@ export function Entries({ s, v, dispatch }: { s: State; v: View; dispatch: (a: A
       ))}
       <div className="foot">
         {booklet && v.rows.length > 0 && <button type="button" className={all ? 'link' : 'all'} aria-expanded={all} onClick={() => setAll(!all)}>{all ? t('entries.hide') : <>{t('entries.all', { n: v.rows.length })}<Icon name="down" size={18} /></>}</button>}
-        {!adding && <button type="button" className="link" onClick={() => setAdding(true)}><Icon name="plus" size={16} />{t('entries.add')}</button>}
+        {!adding && <button type="button" className="add-entry" onClick={() => setAdding(true)}><Icon name="plus" size={18} />{t('entries.add')}</button>}
       </div>
       {adding && <Add s={s} v={v} onAdd={dose => dispatch({ do: 'add', dose })} onClose={() => setAdding(false)} />}
     </section>
@@ -109,7 +111,7 @@ export function vaccineFromText(text: string): { label: string; antigens: Antige
   if (!k) return
   return KNOWN.find(x => plain(x.label) === k) ?? NAMES.filter(n => n.key === k).map(n => ({ label: n.label, antigens: n.antigens }))[0]
 }
-function VaccineInput({ value, onChange, bad, id }: { value: string; onChange: (s: string) => void; bad?: boolean; id?: string }) {
+export function VaccineInput({ value, onChange, bad, id }: { value: string; onChange: (s: string) => void; bad?: boolean; id?: string }) {
   const { t } = useText(), list = useId()
   return <><input id={id} list={list} value={value} placeholder={t('entry.pick')} autoComplete="off" aria-invalid={bad || undefined} onChange={e => onChange(e.target.value)} /><datalist id={list}>{KNOWN.map(x => <option key={x.label} value={x.label} />)}</datalist></>
 }
@@ -143,7 +145,7 @@ function Editor({ row, s, v, dispatch, onDone }: { row: Row; s: State; v: View; 
   return (
     <form className="editor" onSubmit={ev => { ev.preventDefault(); save() }}>
       <label htmlFor={`${id}d`}>{t('entry.date')}</label>
-      <input id={`${id}d`} className="num" value={date} placeholder={t('entry.dateHint')} autoComplete="off" aria-invalid={bad === 'date' || undefined} onChange={ev => { setDate(ev.target.value); setBad('') }} />
+      <input id={`${id}d`} className="num" value={date} placeholder={t('entry.dateHint')} autoFocus={!start} autoComplete="off" aria-invalid={bad === 'date' || undefined} onChange={ev => { setDate(ev.target.value); setBad('') }} />
       {ambiguousDate && days.length > 0 && <div className="chips">{days.map(x => <button key={x} type="button" className="chip num" aria-pressed={date === fmt(x)} onClick={() => setDate(fmt(x))}>{fmt(x)}</button>)}</div>}
       {bad === 'date' && <p className="bad">{t('entry.badDate')}</p>}
       <label htmlFor={`${id}v`}>{t('entry.vaccine')}</label>
@@ -158,6 +160,18 @@ function Editor({ row, s, v, dispatch, onDone }: { row: Row; s: State; v: View; 
       </div>
     </form>
   )
+}
+
+/** "Add a vaccination" right where the photos were read: an entry the photos missed, typed in at the counter. */
+export function AddHere({ s, v, dispatch }: { s: State; v: View; dispatch: (a: Action) => void }) {
+  const { t } = useText(), [adding, setAdding] = useState(false)
+  // what was typed in here shows here too (the full list further down stays folded after a scan)
+  const typed = v.rows.filter(r => r.state === 'added' && r.dose.from !== 'phone')
+  return <>
+    {typed.length > 0 && <ul className="added-here">{typed.map(r => <li key={r.id}><b>{r.dose.label}</b>, <span className="num">{doseDate(r.dose, t)}</span> · {t('entry.added')}</li>)}</ul>}
+    {adding ? <Add s={s} v={v} onAdd={dose => dispatch({ do: 'add', dose })} onClose={() => setAdding(false)} />
+      : <button type="button" className="add-entry" onClick={() => setAdding(true)}><Icon name="plus" size={18} />{t('entries.add')}</button>}
+  </>
 }
 
 let added = 0
@@ -178,6 +192,7 @@ function Add({ s, v, onAdd, onClose }: { s: State; v: View; onAdd: (d: Dose) => 
       {bad === 'date' && <p className="bad">{t('entry.badDate')}</p>}
       <label htmlFor={`${id}v`}>{t('entry.vaccine')}</label>
       <VaccineInput id={`${id}v`} value={vac} bad={bad === 'vac'} onChange={x => { setVac(x); setBad('') }} />
+      {bad === 'vac' && <p className="bad">{t('entry.badVaccine')}</p>}
       <label className="tick"><input type="checkbox" checked={memory} onChange={e => setMemory(e.target.checked)} />{t('entry.reportedLong')}</label>
       <div className="buttons"><button type="submit" className="primary">{t('entries.add')}</button><button type="button" onClick={onClose}>{t('close')}</button></div>
     </form>
