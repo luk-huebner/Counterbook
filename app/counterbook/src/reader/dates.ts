@@ -82,9 +82,15 @@ function monthOf(word: string): number | undefined {
   const d = MONTHS.map(m => Math.min(...m.map(x => slips(w, x)))), best = Math.min(...d)
   return best === 0 || (best === 1 && w.length > 3 && d.filter(x => x === best).length === 1) ? d.indexOf(best) + 1 : undefined
 }
-/** Only the first line counts. "12. Mai 2015" and "2015-05-12" become 12.5.2015. */
+/** Read the first line, plus a separate year when the date is written across two lines. */
 export const dateLine = (s: string) => {
-  const l = s.split(' ¦ ')[0].replace(/\s+/g, ' ').replace(/[.,]\s*$/, '').trim()
+  const [first, second] = s.split(' ¦ ', 2).map(line => line.trim())
+  const dayMonth = first.match(/^(\d{1,2})[.,]\s*(\d{1,2})[.,]?$/)
+  if (dayMonth && second && /^(?:19|20)\d{2}$/.test(second)) {
+    const [, day, month] = dayMonth
+    return +month >= 1 && +month <= 12 && +day >= 1 && +day <= daysIn(+second, +month) ? `${day}.${month}.${second}` : ''
+  }
+  const l = first.replace(/\s+/g, ' ').replace(/[.,]$/, '')
   const i = l.match(/^\W*((?:19|20)\d\d)\s?[-–]\s?(\d\d)\s?[-–]\s?(\d\d)\W*$/)
   if (i) return `${i[3]}.${i[2]}.${i[1]}`
   const w = l.match(/^\W*(?:([0-3Il|]?[\dOIl|])\s?[.,]?\s?)?([\p{L}01]{3,10})[.,]?\s?((?:19|20)?\d\d)\W*$/u), m = w && monthOf(w[2])

@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { dateLine } from '../src/reader/dates.ts'
 import { parseBooklet, sectionOf, type RawPage, type RawRow } from '../src/reader/parse.ts'
 
 /** Invented readings, as the recogniser delivers them: every cell is looked at several times. */
@@ -14,6 +15,21 @@ test('a clear entry needs no check', () => {
 })
 test('a slanted 1 and lost dots do not change the date', () => {
   expect(read(page(DTP, [row(['/4.9.2016', '14.92016', '14,9.2016'], 'Boostrix')]))[0].dose.dates[0]).toBe('2016-09-14')
+})
+test('a year written below the day and month stays with its vaccination row', () => {
+  const readings = [
+    row(['12.03. ¦ 1985', '12.03.1985', '12.03. ¦ 1985'], ['dT', 'dT']),
+    row(['28.04. ¦ 1985', '28.04.1985', '28.04. ¦ 1985'], ['dT', 'dT']),
+    row(['21.07. ¦ 2015', '21.07.2015', '21.07. ¦ 2015'], ['Boostrix Polio', 'Boostrix Polio']),
+  ]
+  const entries = read(page(DTP, readings))
+  expect(entries.map(e => e.dose.dates[0])).toEqual(['1985-03-12', '1985-04-28', '2015-07-21'])
+})
+test('a split date needs a valid calendar day and a standalone year', () => {
+  expect(dateLine('29.02. ¦ 2023')).toBe('')
+  expect(dateLine('29.02. ¦ 2024')).toBe('29.02.2024')
+  expect(dateLine('12.03. ¦ Verw. bis: 03/2017')).toBe('12.03')
+  expect(dateLine('12.03.1985 ¦ 2019')).toBe('12.03.1985')
 })
 test('two possible dates: both are kept and somebody has to look', () => {
   const [e] = read(page(DTP, [row(['1.4.2017', '7.4.2017', '1.4.2017', '7.4.2017'], 'dT')]))
