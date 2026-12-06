@@ -1,7 +1,7 @@
 import { accessKey } from './net.ts'
 import { useEffect, useRef, useState } from 'react'
 import QR from 'qrcode'
-import { fmt } from '../engine/dates.ts'
+import { fmt, type Iso } from '../engine/dates.ts'
 import { LANGS, REFORM, type GroupId, type Lang, type Plan } from '../engine/index.ts'
 import type { PassageId } from '../data/passages.ts'
 import type { UiKey } from '../i18n/index.ts'
@@ -10,16 +10,14 @@ import { Colon, LangContext, textFor, useText } from './text.tsx'
 import { Icon, Mark } from './icons.tsx'
 import { Sources } from './Source.tsx'
 import { calendar, lastHand, makeHand, pack, rememberHand, unpack, type Hand, type HandItem } from './hand.ts'
-import { checkedOn } from './approve.ts'
 import { fromPharmacy, loadDiary, merge, saveDiary } from './diary.ts'
 
 const LANG_NAMES: Record<Lang, string> = { de: 'Deutsch', fr: 'Français', en: 'English' }
 
 /** The pharmacist hands the result over: a code on the screen or a printed page. */
-export function HandDialog({ s, v, plan, lan, access, onClose }: { s: State; v: View; plan?: Plan; lan: string[]; access: string; onClose: () => void }) {
+export function HandDialog({ s, v, plan, checked, lan, access, onClose }: { s: State; v: View; plan?: Plan; checked: Iso; lan: string[]; access: string; onClose: () => void }) {
   const { t } = useText(), ref = useRef<HTMLDialogElement>(null), canvas = useRef<HTMLCanvasElement>(null)
   const [lang, setLang] = useState<Lang>(s.lang), [link, setLink] = useState('')
-  const checked = checkedOn(s, v)
   useEffect(() => { ref.current?.showModal() }, [])
   useEffect(() => {
     let off = false
@@ -41,7 +39,6 @@ export function HandDialog({ s, v, plan, lan, access, onClose }: { s: State; v: 
       <div className="seg" role="group" aria-label={t('hand.lang')}>{LANGS.map(l => <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}>{LANG_NAMES[l]}</button>)}</div>
       <canvas ref={canvas} width={360} height={360} />
       <p>{t('hand.hint')}</p>
-      {!checked && <p className="prelim"><Icon name="alert" size={18} /><span>{t('gate.prelim')}</span></p>}
       <a className="button primary" href={link || undefined} target="_blank" rel="noreferrer">{t('hand.open')}<Icon name="out" size={18} /></a>
     </dialog>
   )

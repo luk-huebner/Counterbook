@@ -6,7 +6,7 @@ import { daysBetween, type Iso } from '../engine/dates.ts'
 import type { Antigen, Dose } from '../engine/index.ts'
 import { closeDays } from '../engine/groups.ts'
 import { PRODUCTS, strict } from '../data/products.ts'
-import type { Photo, Row } from './state.ts'
+import { needsReview, type Photo, type Row } from './state.ts'
 
 export const DISEASES = ['T', 'D', 'P', 'IPV', 'Hib', 'HBV', 'HAV', 'M', 'Mu', 'R', 'VZV', 'ZOS', 'TBE', 'FLU', 'COV', 'PCV', 'Men', 'MenB', 'RSV', 'HPV', 'other'] as const
 export type Disease = (typeof DISEASES)[number]
@@ -24,6 +24,8 @@ export const KNOWN_ANTIGENS = Object.keys(OF) as Antigen[]
 export type From = { photo: number } | { phone: true; photo?: number; pharmacy?: true; proof?: true } | { hand: true }
 export interface Entry {
   id: string; dose: Dose; from: From
+  /** Confirmed against the record at this consultation. */
+  verified: boolean
   /** The reading is not sure yet. */
   unsure: boolean
   /** Not counted: the pharmacist took it out, or it lies before birth or after the visit. */
@@ -41,7 +43,7 @@ export function entriesOf(rows: Row[], photos: Photo[], ignored: string[] = []):
   return rows.map(r => {
     const n = photos.findIndex(p => r.id.startsWith(`photo${p.id}t`)), d = r.dose
     const from: From = n >= 0 ? { photo: n + 1 } : d.from === 'phone' ? { phone: true, ...(d.photo ? { photo: d.photo } : {}), ...(d.byPharmacy ? { pharmacy: true as const } : {}), ...(d.proof ? { proof: true as const } : {}) } : { hand: true }
-    return { id: r.id, dose: d, from, unsure: r.state === 'check' || r.state === 'unclear' || !!d.unsure, out: !!d.excluded || ignored.includes(r.id), old: productOf(d.label)?.sold === false }
+    return { id: r.id, dose: d, from, verified: r.state === 'confirmed' && !needsReview(r) && !d.reported && !d.excluded && !ignored.includes(r.id), unsure: needsReview(r), out: !!d.excluded || ignored.includes(r.id), old: productOf(d.label)?.sold === false }
   })
 }
 

@@ -1,9 +1,9 @@
 /**
  * The pharmacist's check before the sheet goes to the person: only what was looked at, nothing about what is due.
- * Without it the person's sheet says "preliminary".
+ * The current review is required to generate the patient handout.
  */
-import { FACT, FACTS, applies } from '../engine/index.ts'
-import { OWN, type State, type View } from './state.ts'
+import { FACT, FACTS, applies, type Plan } from '../engine/index.ts'
+import { OWN, needsReview, type State, type View } from './state.ts'
 
 export const ASK_ORDER = ['immune', 'heart', 'lung', 'organs', 'life'] as const
 export type AskGroup = (typeof ASK_ORDER)[number]
@@ -45,34 +45,50 @@ export function immuneSaid(s: State, v: View): 'yes' | 'no' | undefined {
 }
 
 /** The questions before the injection that have no answer yet. */
-export const safetyLeft = (s: State, v: View) => safetyAsks(s, v).filter(id => (id === 'immune' ? immuneSaid(s, v) : s.facts[id]) === undefined)
+export const safetyLeft = (s: State, v: View) => safetyAsks(s, v).filter(id => (id === 'immune' ? immuneSaid(s, v) : s.facts[id]) === undefined || s.facts[id] === 'unknown')
 
 export interface Gate {
   /** Age and canton confirmed with the person, ticked by hand. */
   person: boolean
-  /** No entry left whose reading would change the result. */
+  /** No open reading or entry that could affect the result. */
   entries: boolean
   /** No question left that the sheet asks, nothing from the profile unconfirmed. */
   health: boolean
+  /** Required and flagged pages have been checked. */
+  scans: boolean
+  /** A safety stop blocks the standard handout. */
+  stop?: boolean
   /** Only when something can be given: the questions before the injection. */
   safety?: boolean
 }
-export function gateOf(s: State, v: View, injection: boolean): Gate {
-  const r = v.result
+export function checksBeforeInjection(s: State, v: View): boolean {
+  return !!v.result?.groups.some(({ due }) => due.status === 'booster' || due.status === 'catchup') ||
+    ['acute', 'allergy', 'bleeding', 'zosterNow'].some(id => s.facts[id] === 'yes')
+}
+
+export function hasFlaggedPages(reading: View['reading']): boolean {
+  return !!reading && (reading.blurred.length > 0 || reading.empty.length > 0 || reading.loose.length > 0)
+}
+
+export function gateOf(s: State, v: View): Gate {
+  const r = v.result, results = [...(r?.groups ?? []), ...(r?.extras ?? [])]
   return {
-    person: s.personOk,
-    entries: !!r && ![...r.groups, ...r.extras].some(g => g.doubts.length),
-    health: !!r && !questionRows(s, v).left && !s.heard.length && !s.openGroups.length,
-    ...(injection ? { safety: !safetyLeft(s, v).length } : {}),
+    person: s.personOk && v.birthSure,
+    entries: !!r && !v.rows.some(needsReview) && !results.some(g => g.doubts.length),
+    scans: !v.busy && !v.missing.length && s.photos.every(photo => photo.status === 'done') && (!hasFlaggedPages(v.reading) || s.scansOk),
+    ...(r?.stop.length ? { stop: false } : {}),
+    health: !!r && !results.some(g => g.due.headline.k === 'head.stage') && !questionRows(s, v).left && !s.heard.length && !s.openGroups.length,
+    ...(checksBeforeInjection(s, v) ? { safety: !safetyLeft(s, v).length } : {}),
   }
 }
 export const ready = (g: Gate) => Object.values(g).every(Boolean)
 
 /** What the check was about. When it changes afterwards, the check no longer counts. */
-export const signatureOf = (s: State, v: View): string => JSON.stringify([
-  s.visit, s.person, s.facts, s.edits, v.rows.map(x => x.id),
-  [...(v.result?.groups ?? []), ...(v.result?.extras ?? [])].map(g => [g.group, g.due.status, g.due.from ?? '', g.due.headline]),
+export const signatureOf = (s: State, v: View, plan?: Plan): string => JSON.stringify([
+  s.visit, s.pharmacy, s.person, v.birth, v.residence, v.sex, s.facts, s.record, s.complete, s.skip, s.given, s.trip,
+  s.photos.map(photo => photo.id), v.rows.map(row => row.dose), v.result?.groups, v.result?.extras, plan?.visits,
 ])
 
-/** The day of the check, when it still holds. */
-export const checkedOn = (s: State, v: View) => (s.approved && s.approved === signatureOf(s, v) ? s.visit : undefined)
+/** The approval must still match the current review and patient handout. */
+export const checkedOn = (s: State, v: View, plan?: Plan) =>
+  s.approved && s.approved === signatureOf(s, v, plan) && ready(gateOf(s, v)) ? s.visit : undefined

@@ -23,6 +23,8 @@ export interface State {
   seconds?: number
   /** The pharmacist said that the booklet has no further pages. */
   complete: boolean
+  /** The pharmacist checked the photos the reader flagged. */
+  scansOk: boolean
   person: PersonEdit
   edits: Record<string, Edit>
   added: Dose[]
@@ -54,8 +56,8 @@ export interface State {
 const remembered = <T extends string>(k: string, ok: (v: string) => boolean, other: T): T => { try { const v = localStorage.getItem(k); return v && ok(v) ? (v as T) : other } catch { return other } }
 export const remember = (k: string, v: string) => { try { localStorage.setItem(k, v) } catch { /* private mode */ } }
 
-const person = (): Pick<State, 'screen' | 'record' | 'photos' | 'startedAt' | 'seconds' | 'complete' | 'person' | 'edits' | 'added' | 'facts' | 'openGroups' | 'expand' | 'focus' | 'asked' | 'skip' | 'given' | 'intake' | 'heard' | 'personOk' | 'approved' | 'trip'> =>
-  ({ screen: 'start', record: 'none', photos: [], startedAt: 0, seconds: undefined, complete: false, person: {}, edits: {}, added: [], facts: {}, openGroups: [], expand: [], focus: [], asked: undefined, skip: [], given: [], intake: undefined, heard: [], personOk: false, approved: undefined, trip: undefined })
+const person = (): Pick<State, 'screen' | 'record' | 'photos' | 'startedAt' | 'seconds' | 'complete' | 'scansOk' | 'person' | 'edits' | 'added' | 'facts' | 'openGroups' | 'expand' | 'focus' | 'asked' | 'skip' | 'given' | 'intake' | 'heard' | 'personOk' | 'approved' | 'trip'> =>
+  ({ screen: 'start', record: 'none', photos: [], startedAt: 0, seconds: undefined, complete: false, scansOk: false, person: {}, edits: {}, added: [], facts: {}, openGroups: [], expand: [], focus: [], asked: undefined, skip: [], given: [], intake: undefined, heard: [], personOk: false, approved: undefined, trip: undefined })
 export const initial = (): State => ({
   lang: remembered('lang', v => ['de', 'fr', 'en'].includes(v), navigator.language.startsWith('fr') ? 'fr' : navigator.language.startsWith('de') ? 'de' : 'en'),
   pharmacy: remembered('canton', v => /^[A-Z]{2}$/.test(v), 'ZH'), visit: TODAY, ...person(),
@@ -83,21 +85,25 @@ export type Action =
 export function reduce(s: State, a: Action): State {
   switch (a.do) {
     case 'set': return { ...s, ...a.value }
-    case 'photos': return { ...s, screen: 'sheet', record: 'booklet', photos: [...s.photos, ...a.photos], startedAt: a.now, seconds: undefined, complete: false }
+    case 'photos': return { ...s, screen: 'sheet', record: 'booklet', photos: [...s.photos, ...a.photos], personOk: false, scansOk: false, startedAt: a.now, seconds: undefined, complete: false }
     case 'photo': {
       const photos = s.photos.map(p => (p.id === a.id ? { ...p, ...a.value } : p))
-      return { ...s, photos, seconds: photos.every(p => p.status !== 'reading') ? s.seconds ?? (a.now - s.startedAt) / 1000 : undefined }
+      return { ...s, photos, scansOk: false, seconds: photos.every(p => p.status !== 'reading') ? s.seconds ?? (a.now - s.startedAt) / 1000 : undefined }
     }
     case 'drop': {
       const gone = s.photos.find(p => p.id === a.id)
       if (gone?.view) URL.revokeObjectURL(gone.view)
-      return { ...s, photos: s.photos.filter(p => p.id !== a.id) }
+      return { ...s, photos: s.photos.filter(p => p.id !== a.id), personOk: false, scansOk: false }
     }
-    case 'person': return { ...s, person: { ...s.person, ...a.value } }
+    case 'person': return { ...s, person: { ...s.person, ...a.value }, personOk: false }
     case 'edit': { const edits = { ...s.edits }; if (a.value) edits[a.id] = { ...edits[a.id], ...a.value }; else delete edits[a.id]; return { ...s, edits } }
     // whoever types entries from a booklet has the booklet; from memory it is none
     case 'add': return { ...s, added: [...s.added, a.dose], record: a.dose.reported ? s.record : 'booklet' }
-    case 'removeAdded': return { ...s, added: s.added.filter(d => d.id !== a.id) }
+    case 'removeAdded': {
+      const edits = { ...s.edits }
+      delete edits[a.id]
+      return { ...s, edits, added: s.added.filter(d => d.id !== a.id) }
+    }
     // an answer the pharmacist gives or changes is no longer only the customer's word
     case 'facts': return { ...s, facts: { ...s.facts, ...a.value }, heard: s.heard.filter(id => !(id in a.value)) }
     // "correct, nothing else": what was named stays, the rest of the group is a no
@@ -116,7 +122,7 @@ export function reduce(s: State, a: Action): State {
       for (const f of q.mentioned) if (facts[f] === 'no') delete facts[f]
       if (q.healthy) facts = allNo(facts, [...q.mentioned, ...q.unsure])
       return {
-        ...s, screen: 'sheet', facts, record: s.photos.length ? 'booklet' : s.record, pharmacy: q.pharmacy ?? s.pharmacy,
+        ...s, screen: 'sheet', facts, personOk: q.birth || q.residence || q.sex || q.pharmacy ? false : s.personOk, record: s.photos.length ? 'booklet' : s.record, pharmacy: q.pharmacy ?? s.pharmacy,
         person: { ...s.person, ...(q.birth ? { birth: q.birth, approx: q.approx } : {}), ...(q.sex ? { sex: q.sex } : {}), ...(q.residence ? { residence: q.residence } : {}) },
         focus: q.focus.length ? q.focus : s.focus, expand: [...new Set([...s.expand, ...q.mentioned])],
         openGroups: [...new Set([...s.openGroups, ...named.map(f => FACT[f].group)])], asked: { text: a.text, rest: q.rest, outside: q.outside },
@@ -198,16 +204,35 @@ export { daysIn }
 export interface Row { id: string; dose: Dose; entry?: Entry; state: 'sure' | 'check' | 'unclear' | 'confirmed' | 'added' }
 export interface View { reading?: Reading; name: string; firstName: string; birth?: Iso; approx: boolean; birthOptions: Iso[]; birthSure: boolean; sex?: 'f' | 'm'; residence?: Canton; residenceSure: boolean; age?: number; rows: Row[]; missing: Section[]; result?: Result; busy: boolean }
 
-export function applyEdit(e: Entry, x: Edit | undefined): Row {
-  let dose: Dose = e.dose, dateLevel = e.dateLevel, nameLevel = e.nameLevel
-  if (x?.dates) { dose = { ...dose, dates: x.dates, precision: x.precision ?? 'day' }; dateLevel = 'sure' }
-  if (x?.antigens) { const { others: _, ...rest } = dose; dose = { ...rest, antigens: x.antigens, label: x.label ?? dose.label }; nameLevel = 'sure' }
-  if (x?.confirmed && dateLevel !== 'unclear') { dose = { ...dose, dates: dose.precision === 'day' ? dose.dates.slice(0, 1) : dose.dates.slice(0, 3) }; dateLevel = 'sure' }
-  if (x?.confirmed && nameLevel === 'check') { const { others: _, ...rest } = dose; dose = rest; nameLevel = 'sure' }
-  if (x?.reported !== undefined) dose = { ...dose, reported: x.reported }
-  if (x?.excluded) dose = { ...dose, excluded: true }
+function editedDose(dose: Dose, edit?: Edit): Dose {
+  if (!edit) return dose
+  const { dates, precision, label, antigens, reported, excluded, confirmed } = edit
+  return {
+    ...dose,
+    ...(dates ? { dates, precision: precision ?? 'day' } : {}),
+    ...(antigens ? { antigens, label: label ?? dose.label, others: undefined } : {}),
+    ...(reported !== undefined ? { reported } : {}),
+    ...(excluded !== undefined ? { excluded } : {}),
+    ...(confirmed ? { unsure: false } : {}),
+  }
+}
+
+export function applyEdit(e: Entry, edit?: Edit): Row {
+  const dose = editedDose(e.dose, edit)
+  const dateLevel = edit?.dates ? 'sure' : e.dateLevel
+  const nameLevel = edit?.antigens ? 'sure' : e.nameLevel
   const level = dateLevel === 'unclear' || nameLevel === 'unclear' ? 'unclear' : dateLevel === 'check' || nameLevel === 'check' ? 'check' : 'sure'
-  return { id: e.id, dose, entry: e, state: level === 'sure' && x && Object.keys(x).length ? 'confirmed' : level }
+  return { id: e.id, dose, entry: e, state: level === 'sure' && (edit?.confirmed || edit?.dates || edit?.antigens) ? 'confirmed' : level }
+}
+
+/** Unknown rows are reviewable even when the rules have no alternative to simulate. */
+export function needsReview({ state, dose }: Row): boolean {
+  return !dose.excluded && (
+    state === 'check' || state === 'unclear' || !!dose.unsure ||
+    !dose.dates.length || !dose.antigens.length ||
+    (dose.precision === 'day' && dose.dates.length > 1) ||
+    (dose.photo !== undefined && !!dose.reported)
+  )
 }
 
 let cache: { pages: RawPage[]; visit: Iso; birth?: Iso; reading: Reading } | undefined
@@ -222,9 +247,10 @@ export function view(s: State): View {
     cache = { pages, visit: s.visit, birth: s.person.birth, reading: read(s.photos, s.visit, s.person.birth) }
   const r = pages.length ? cache.reading : undefined, p = r?.person
   const birth = s.person.birth ?? p?.birth[0], residence = s.person.residence ?? p?.residence, sex = s.person.sex ?? p?.sex
-  // "counts" and "do not count" work on added doses too, the ones from the customer's phone above all
-  const own = (d: Dose, x?: Edit): Dose => ({ ...d, ...(x?.reported !== undefined ? { reported: x.reported } : {}), ...(x?.excluded ? { excluded: true } : {}) })
-  const rows: Row[] = [...(r?.entries ?? []).map(e => applyEdit(e, s.edits[e.id])), ...s.added.map(d => ({ id: d.id, dose: own(d, s.edits[d.id]), state: 'added' as const }))]
+  const rows: Row[] = [...(r?.entries ?? []).map(e => applyEdit(e, s.edits[e.id])), ...s.added.map(d => {
+    const edit = s.edits[d.id]
+    return { id: d.id, dose: editedDose(d, edit), state: edit?.confirmed ? 'confirmed' as const : 'added' as const }
+  })]
   const busy = s.photos.some(x => x.status === 'reading')
   const missing = s.photos.length > 0 && !s.complete ? SECTIONS.filter(x => !r?.sections.includes(x)) : []
   const who: Person | undefined = birth ? { birth, sex, residence, pharmacy: s.pharmacy, visit: s.visit, facts: s.facts, doses: rows.map(x => x.dose), record: s.record, missing } : undefined
