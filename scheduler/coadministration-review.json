@@ -1,0 +1,299 @@
+{
+  "schemaVersion": "1.0",
+  "status": "review_required_not_executable",
+  "freeze": "2026-12-02",
+  "notes": [
+    "General BAG rule is a starting point, not blanket clinical clearance; formulation and patient-context review is required.",
+    "The repository PDF was not independently byte-matched to public publisher copy. Public BAG plan text verified; screenshot unavailable. RSV text from publisher-indexed public results, exact frozen passage still to check.",
+    "28 group pairs are review queue only. No unspecified pair is automatically compatible. Do not import as executable pair records.",
+    "Brand names only identify formulation-specific evidence, never recommendations."
+  ],
+  "sources": [
+    {
+      "id": "D01",
+      "title": "Schweizerischer Impfplan 2026",
+      "publisher": "BAG/EKIF",
+      "version": "February 2026",
+      "locator": "p.43 §5a",
+      "url": "https://www.bag.admin.ch/dam/de/sd-web/Oj0BSN-w-Ggs/Schweizerischer%20Impfplan_2026_DE_Web_final%20(3).pdf",
+      "passage": "Bei inaktivierten Impfstoffen oder sequentieller Gabe von inaktivierten und Lebendimpfstoffen ist ein solcher Abstand nicht nötig",
+      "state": "public_text_checked_frozen_copy_review_required"
+    },
+    {
+      "id": "D05",
+      "title": "Empfehlungen zur Impfung und Immunisierung gegen RSV, Update 2026",
+      "publisher": "BAG/EKIF",
+      "version": "2026 update; verify frozen revision",
+      "locator": "Interactions / full public PDF p.38; locate in frozen 12-page copy",
+      "url": "https://www.bag.admin.ch/dam/de/sd-web/96mOU52GAZ3m/richtlinien-und-empfehlungen-RSV-september-2026.pdf",
+      "passage": "wird ein Abstand von mindestens zwei Wochen empfohlen",
+      "state": "public_indexed_text_checked_frozen_copy_review_required"
+    }
+  ],
+  "candidateRules": [
+    {
+      "id": "general-non-live",
+      "condition": "confirmed applicable non-live formulations, reviewed product interactions",
+      "sameDay": "candidate_allowed",
+      "minimumDays": 0,
+      "sourceIds": [
+        "D01"
+      ],
+      "reviewed": false
+    },
+    {
+      "id": "rsv-abrysvo-tdap",
+      "condition": "Abrysvo and confirmed Tdap formulation; applicable patient context",
+      "sameDay": "not_preferred",
+      "minimumDays": 0,
+      "recommendedDays": 14,
+      "sourceIds": [
+        "D05"
+      ],
+      "reviewed": false
+    },
+    {
+      "id": "rsv-other-product-interactions",
+      "condition": "RSV combinations; check product and age specific evidence",
+      "sameDay": "unknown",
+      "sourceIds": [
+        "D05"
+      ],
+      "reviewed": false
+    }
+  ],
+  "pairs": [
+    {
+      "a": "influenza",
+      "b": "covid19",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "influenza",
+      "b": "tbe",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "influenza",
+      "b": "zoster",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "influenza",
+      "b": "dtp_polio",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "influenza",
+      "b": "pneumococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "influenza",
+      "b": "meningococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "influenza",
+      "b": "rsv",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live",
+        "rsv-other-product-interactions"
+      ]
+    },
+    {
+      "a": "covid19",
+      "b": "tbe",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "covid19",
+      "b": "zoster",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "covid19",
+      "b": "dtp_polio",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "covid19",
+      "b": "pneumococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "covid19",
+      "b": "meningococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "covid19",
+      "b": "rsv",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live",
+        "rsv-other-product-interactions"
+      ]
+    },
+    {
+      "a": "tbe",
+      "b": "zoster",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "tbe",
+      "b": "dtp_polio",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "tbe",
+      "b": "pneumococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "tbe",
+      "b": "meningococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "tbe",
+      "b": "rsv",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live",
+        "rsv-other-product-interactions"
+      ]
+    },
+    {
+      "a": "zoster",
+      "b": "dtp_polio",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "zoster",
+      "b": "pneumococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "zoster",
+      "b": "meningococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "zoster",
+      "b": "rsv",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live",
+        "rsv-other-product-interactions"
+      ]
+    },
+    {
+      "a": "dtp_polio",
+      "b": "pneumococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "dtp_polio",
+      "b": "meningococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "dtp_polio",
+      "b": "rsv",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live",
+        "rsv-other-product-interactions",
+        "rsv-abrysvo-tdap"
+      ]
+    },
+    {
+      "a": "pneumococcal",
+      "b": "meningococcal",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live"
+      ]
+    },
+    {
+      "a": "pneumococcal",
+      "b": "rsv",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live",
+        "rsv-other-product-interactions"
+      ]
+    },
+    {
+      "a": "meningococcal",
+      "b": "rsv",
+      "status": "unknown_pending_formulation_review",
+      "candidateRuleIds": [
+        "general-non-live",
+        "rsv-other-product-interactions"
+      ]
+    }
+  ]
+}

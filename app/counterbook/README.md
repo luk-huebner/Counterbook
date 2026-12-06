@@ -77,6 +77,7 @@ npm test
 - Map: © swisstopo.
 - Font: Hanken Grotesk, SIL Open Font License 1.1 (`src/fonts/LICENSE-hanken-grotesk.txt`).
 - Product names and national supply status: viavac. Ask them before using the list beyond the hackathon.
+- Travel destinations: what healthytravel.ch (Swiss Expert Committee for Travel Medicine, EKRM; the vaccination plan sends travellers there) lists per country, read on 5 December 2026 with `tools/healthytravel.py`. Only facts are kept (which vaccinations, for all or for some travellers, where in the country, the yellow fever rules, malaria levels), worded by the app; each country's page is linked and wins. The site's content may not be used commercially, and reprints need the permission of the Swiss Society for Tropical and Travel Medicine: ask them before using the table beyond the hackathon.
 
 ## Known limits
 
@@ -84,6 +85,7 @@ npm test
 - A blurred photo is recognised as blurred, and the app asks for a new one.
 - The reader was tuned on the five booklets of the pack. Booklets we drew ourselves (other handwriting fonts, other layouts, German, French, Italian and English headings) gave 191 entries: 185 right, 6 marked for checking, none wrong without a mark. With trembling handwriting, 1 of 110 dates was wrong without a mark. It has not seen real pens yet, so compare the list with the paper.
 - If a page is laid out in an unknown way, the app says so and asks to check that no entry is missing.
+- The destination table is a snapshot of 5 December 2026. healthytravel.ch changes with outbreaks, so the trip card shows the reading date and links the country's page. Regions are not matched automatically: the card shows which vaccinations apply only to parts of a country, next to what the person said about where exactly.
 - Illnesses are asked, not detected. Only what is written in the booklet (allergies, remarks) is shown.
 - In the same Wi-Fi phones reach the app without https, so "My location" is missing there. Through an https link it works. The postcode field and a tap on the map always work.
 
