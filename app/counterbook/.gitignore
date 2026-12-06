@@ -4,6 +4,9 @@ dist
 server/reader/bin
 # anything that comes from the organisers' internal data pack
 local
+src/data/generated/cantons.json
+src/data/generated/products.json
+src/data/generated/travel.json
 
 # keys, never in git
 .env.local

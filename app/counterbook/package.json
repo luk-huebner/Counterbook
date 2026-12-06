@@ -5,10 +5,15 @@
   "type": "module",
   "description": "Vaccination navigator for Swiss pharmacies. Hackathon prototype, fictional data only.",
   "scripts": {
+    "prepare:data": "node tools/prepare-data.mjs",
+    "predev": "npm run prepare:data",
     "dev": "vite --host",
+    "prebuild": "npm run prepare:data",
     "build": "tsc --noEmit && vite build",
     "start": "node server/start.mjs",
+    "pretest": "npm run prepare:data",
     "test": "vitest run",
+    "pretypecheck": "npm run prepare:data",
     "typecheck": "tsc --noEmit",
     "reader": "node server/build-reader.mjs",
     "data": "python3 -I tools/build_data.py"

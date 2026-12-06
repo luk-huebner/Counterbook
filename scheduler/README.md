@@ -1,6 +1,6 @@
 # Vaccination visit planner — runnable local reference module
 
-**Status:** engineering prototype, not clinical validation or an administration recommendation. Use with fictional data only; no patient storage. Read [implementation proposal](../research/GSK_IMPLEMENTATION_PROPOSAL.md) §9 and [mentor notes](../research/GSK_JURY_NOTES.md).
+**Status:** engineering prototype for fictional data. The planner proposes visits for the pharmacist to review.
 
 ## Run
 Node 18+ (no dependencies): `node scheduler/planner.test.mjs`. Browser/TypeScript consumers can import `planVisits` from `planner.mjs`. It has no network or persistence. The tests use abstract A–E doses; no real clinical thresholds are invented.

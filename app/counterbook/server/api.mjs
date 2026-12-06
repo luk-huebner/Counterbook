@@ -10,8 +10,8 @@ import { buildReader } from './build-reader.mjs'
 
 const here = p => fileURLToPath(new URL(p, import.meta.url))
 const READER = here('./reader/bin/reader')
-// the organisers' booklets stay in the team's private repository next door; our own invented ones are part of the app
-const SAMPLES = process.env.SAMPLES_DIR ? [process.env.SAMPLES_DIR] : [here('../../start-hack-zurich-2026-team-knowledge/data/GSK_Data_Pack/03_Vaccination_booklets/'), here('../../../data/GSK_Data_Pack/03_Vaccination_booklets/'), here('../samples/')] // next to the team repository, or inside it in app/counterbook
+// Only serve fictional samples from an explicitly chosen directory.
+const SAMPLES = process.env.SAMPLES_DIR ? [process.env.SAMPLES_DIR] : []
 const MAX = 30 * 1024 * 1024, PATIENCE = 45_000
 
 /** Phones need this key (it is in the QR code); the Mac itself does not. */
