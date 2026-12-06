@@ -56,6 +56,12 @@ test('nothing on a blurred photo counts as certain', () => {
   const r = parseBooklet([page(DTP, [row(['14.9.2016', '14.9.2016'], 'Boostrix')], { crisp: 0.3 })], '2026-12-05', '1980-04-12')
   expect([r.blurred, r.entries[0].dateLevel]).toEqual([[0], 'check'])
 })
+test('a slightly soft photo, which loses entries without a sign, is to be taken again too', () => {
+  const at = (crisp: number) => parseBooklet([page(DTP, [row(['14.9.2016', '14.9.2016', '14.9.2016'], ['Boostrix', 'Boostrix'])], { crisp })], '2026-12-05', '1980-04-12')
+  expect([at(0.53).blurred, at(0.53).entries[0].dateLevel]).toEqual([[0], 'check'])
+  expect([at(0.62).blurred, at(0.62).entries[0].dateLevel]).toEqual([[], 'sure'])
+  expect(at(0).blurred).toEqual([]) // no sharpness measured
+})
 test('table titles in both languages', () => {
   expect(['Diphtherie, Starrkrampf, Keuchhusten', 'Diphtérie, tétanos, coqueluche', 'Masern, Mumps, Röteln', 'Rougeole, oreillons, rubéole', 'FSME (Zeckenenzephalitis)', 'Encéphalite à tiques', 'Grippe / Covid-19', 'Autres vaccinations'].map(sectionOf)).toEqual(['dtp', 'dtp', 'mmr', 'mmr', 'tbe', 'tbe', 'flu', 'other'])
 })

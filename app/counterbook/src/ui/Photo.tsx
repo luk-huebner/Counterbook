@@ -32,7 +32,7 @@ export function Strip({ photos, onAdd, onDrop, onRetry, busy, startedAt, seconds
             {p.status !== 'reading' && <button type="button" className="drop" onClick={() => onDrop(p.id)} aria-label={`${t('scan.remove')} ${i + 1}`} title={t('scan.remove')}><Icon name="cross" size={14} /></button>}
           </li>
         ))}
-        <li className="thumb add"><PickPhotos onFiles={onAdd} camera className="thumb-add"><Icon name="plus" /><span>{t('scan.add')}</span></PickPhotos></li>
+        <li className="thumb add"><PickPhotos onFiles={onAdd} className="thumb-add"><Icon name="plus" /><span>{t('scan.add')}</span></PickPhotos></li>
       </ul>
       <p className="scan-state" role="status">
         {busy ? <><span className="spinner" />{t('scan.reading', { n: Math.min(done + 1, photos.length), of: photos.length })} · <Clock since={startedAt} /></>
@@ -73,4 +73,5 @@ export function PickPhotos({ onFiles, camera, className, children, disabled }: {
     </label>
   )
 }
-export const TOUCH = matchMedia('(pointer: coarse)').matches
+// outside a browser (the tests import the screens' helpers) there is no pointer to ask
+export const TOUCH = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches

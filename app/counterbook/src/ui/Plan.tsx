@@ -6,12 +6,16 @@ import { useText } from './text.tsx'
 import { Icon } from './icons.tsx'
 import { Sources } from './Source.tsx'
 import type { Action, State, View } from './state.ts'
+import { bucketOf, waitsForOthers } from './Results.tsx'
 
 export const itemPay = (i: PlanItem, date: string): UiKey => (date < REFORM && i.pay === 'order' ? 'pay.order' : `pay.${i.pay}`)
 
 export function PlanBox({ s, v, plan, onPlan, dispatch }: { s: State; v: View; plan?: Plan; onPlan: (id: Plan['id']) => void; dispatch: (a: Action) => void }) {
   const { t, say, group, short } = useText(), r = v.result!
-  const elsewhere = r.elsewhere.filter(i => !s.skip.includes(i.group)), off = s.skip.filter(g => r.groups.some(x => x.group === g && (x.due.status === 'booster' || x.due.status === 'catchup') && (x.permission.verdict === 'yes' || x.permission.verdict === 'check')))
+  // a group still waiting for an older booklet gets no verdict yet, here as in the list
+  const waiting = (id: string) => r.groups.some(g => g.group === id && waitsForOthers(g, s))
+  const open = r.groups.some(g => bucketOf(g.due, s.visit) === 'info' || waitsForOthers(g, s))
+  const elsewhere = r.elsewhere.filter(i => !s.skip.includes(i.group) && !waiting(i.group)), off = s.skip.filter(g => r.groups.some(x => x.group === g && (x.due.status === 'booster' || x.due.status === 'catchup') && (x.permission.verdict === 'yes' || x.permission.verdict === 'check')))
   if (!r.plans.length && !elsewhere.length && !off.length) return null
   const together = plan?.visits.some(x => x.items.length > 1), rsv = plan?.visits.some(x => x.items.some(i => i.group === 'rsv') && x.items.some(i => i.group === 'flu' || i.group === 'covid'))
   const summary = (p: Plan) => [p.visits.length === 1 ? t('plan.visit1') : t('plan.visits', { n: p.visits.length }), p.selfPaid ? t('plan.self', { n: p.selfPaid }) : p.toCheck ? '' : t('plan.selfNone'), p.toCheck ? t('plan.toCheck', { n: p.toCheck }) : ''].filter(Boolean).join(', ')
@@ -43,7 +47,7 @@ export function PlanBox({ s, v, plan, onPlan, dispatch }: { s: State; v: View; p
         </ol>
         <p className="law">{t(`plan.why.${plan.id}`)}.</p>
         {together && <div className="together"><p><Icon name="check" size={18} />{t('plan.together')}</p><Sources inline list={[{ id: 'together' }, { id: 'interval' }, ...(rsv ? [{ id: 'rsvTogether' as const }] : [])]} /></div>}
-      </> : <p className="where">{t('plan.none')}</p>}
+      </> : <p className="where">{t(open ? 'plan.noneOpen' : elsewhere.length ? 'plan.noneHere' : 'plan.none')}</p>}
       {off.length > 0 && <p className="where off">{t('plan.off', { list: off.map(short).join(', ') })} {off.map(g => <button key={g} type="button" className="link" onClick={() => dispatch({ do: 'skip', group: g })}>{t('plan.include')}</button>).slice(0, 1)}</p>}
       {elsewhere.length > 0 && <div className="elsewhere"><h3>{t('plan.elsewhere')}</h3><ul>{elsewhere.map(i => <li key={i.group}><b>{group(i.group)}</b><span>{t(`here.${i.verdict}`)}</span></li>)}</ul></div>}
     </section>

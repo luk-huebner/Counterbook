@@ -10,6 +10,8 @@ WHOLE = {'M-M-R': ['M', 'Mu', 'R'], 'M-Va-M-R': ['M', 'Mu', 'R', 'VZV'], 'M-M': 
 NAME = {'Mencevax ACWY': ['MenPS'], 'Zostavax': ['ZOSlive'], 'Efluelda': ['FLU', 'FLUhd'], 'Prevenar-7': ['PCV7'], 'Prevenar-13': ['PCV13'], 'Prevenar-20': ['PCV20'], 'Vaxneuvance': ['PCV15'],
         # viavac gives both the code M, but they are mumps vaccines
         'Mumaten': ['Mu'], 'Mumpsvax': ['Mu'],
+        # viavac gives M-R, but Triviraten Berna is measles (Edmonston-Zagreb), mumps (Rubini) and rubella
+        'Triviraten': ['M', 'Mu', 'R'],
         # antibodies for infants, not vaccines
         'Beyfortus (nirsevimab)': ['other'], 'Enflonsia': ['other']}
 

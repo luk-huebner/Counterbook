@@ -35,7 +35,9 @@ export function PersonCard({ s, v, dispatch }: { s: State; v: View; dispatch: (a
   const { t, canton } = useText(), id = useId(), [edit, setEdit] = useState(false)
   const set = (value: State['person']) => dispatch({ do: 'person', value })
   const p = v.reading?.person, photoOf = (page?: number) => (page === undefined ? undefined : s.photos.filter(x => x.raw)[page])
-  const b = p?.boxes.birth, home = p?.boxes.address2, fields = edit || !v.birth
+  const b = p?.boxes.birth, home = p?.boxes.address2 ?? p?.boxes.address, fields = edit || !v.birth
+  // names read from a single line, or from a photo with two people: compared once, then they count as typed
+  const names = p?.nameLevel === 'check' && s.person.name === undefined && s.person.firstName === undefined ? [p.boxes.firstName, p.boxes.name].filter(x => !!x) : []
   const line = [v.age !== undefined && t('person.years', { n: v.age }), v.birth && !v.approx && fmt(v.birth), v.sex && t(`person.${v.sex}`), v.residence && `${t('person.home')} ${canton(v.residence)}`].filter(Boolean).join(' · ')
   return (
     <section className="card person">
@@ -59,6 +61,14 @@ export function PersonCard({ s, v, dispatch }: { s: State; v: View; dispatch: (a
           <dd><CantonSelect id={`${id}c`} value={v.residence} empty={t('person.unknown')} onChange={residence => residence && set({ residence })} />{p?.place && !s.person.residence && <small>{p.place}</small>}</dd>
         </div>
       </dl>}
+      {p?.other && <p className="written"><Icon name="alert" size={18} /><span><b>{t('person.two')}</b>{p.other.birth && <> ({t('person.birth')} {fmt(p.other.birth)})</>}</span></p>}
+      {names.length > 0 && (
+        <div className="ask-birth">
+          <p><b>{t('person.first')}, {t('person.name')}<Colon /></b> {t('person.check')}</p>
+          {names.map((x, i) => <Crop key={i} photo={photoOf(x.page)} box={x.box} pad={0.4} />)}
+          <div className="chips"><button type="button" className="chip" onClick={() => set({ firstName: v.firstName, name: v.name })}>{t('entry.ok')}</button></div>
+        </div>
+      )}
       {p && !v.birthSure && (
         <div className="ask-birth">
           <p><b>{t('person.birth')}<Colon /></b> {t('person.check')}</p>
@@ -66,7 +76,16 @@ export function PersonCard({ s, v, dispatch }: { s: State; v: View; dispatch: (a
           <div className="chips">{v.birthOptions.map(x => <button key={x} type="button" className="chip num" onClick={() => set({ birth: x, approx: false })}>{fmt(x)}</button>)}</div>
         </div>
       )}
-      {p && !v.residenceSure && home && p.place && <div className="ask-birth"><p><b>{t('person.home')}<Colon /></b> {t('person.check')}</p><Crop photo={photoOf(home.page)} box={home.box} pad={0.4} /></div>}
+      {p && !v.residenceSure && home && (
+        <div className="ask-birth">
+          <p><b>{t('person.home')}<Colon /></b> {t('person.check')}</p>
+          <Crop photo={photoOf(home.page)} box={home.box} pad={0.4} />
+          <div className="chips">
+            {p.residence && <button type="button" className="chip" onClick={() => set({ residence: p.residence })}>{canton(p.residence)}</button>}
+            <CantonSelect empty={t('person.unknown')} label={t('person.home')} onChange={residence => residence && set({ residence })} />
+          </div>
+        </div>
+      )}
       {(p?.allergies || p?.remarks) && <p className="written"><Icon name="alert" size={18} /><span><b>{t('person.written')}<Colon /></b> {[p.allergies && t('person.allergies', { x: p.allergies }), p.remarks].filter(Boolean).join(' · ')}</span></p>}
     </section>
   )

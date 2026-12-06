@@ -8,7 +8,10 @@ import { OWN, type Action, type State, type View } from './state.ts'
 import { Colon, useText } from './text.tsx'
 import { Icon, type IconName } from './icons.tsx'
 import { Disagree, Sources, uniqueCites } from './Source.tsx'
+import { PickPhotos } from './Photo.tsx'
 
+/** A booklet without the basic series often has an older companion: until the pharmacist has asked, no verdict is shown for it. */
+export const waitsForOthers = (g: GroupResult, s: State) => s.record === 'booklet' && !s.complete && !!g.due.primary && ['due', 'later'].includes(bucketOf(g.due, s.visit))
 export const needed = (d: Due) => d.status === 'booster' || d.status === 'catchup'
 export type Bucket = 'due' | 'later' | 'info' | 'ok' | 'none'
 export const bucketOf = (d: Due, visit: string): Bucket => (needed(d) ? ((d.from ?? visit) > visit ? 'later' : 'due') : (d.status as Bucket))
@@ -65,7 +68,7 @@ export function Hero({ s, v }: { s: State; v: View }) {
   )
 }
 
-export function Results({ s, v, dispatch }: { s: State; v: View; dispatch: (a: Action) => void }) {
+export function Results({ s, v, dispatch, onFiles }: { s: State; v: View; dispatch: (a: Action) => void; onFiles?: (f: File[]) => void }) {
   const { t, say, short } = useText(), r = v.result!
   const [open, setOpen] = useState<Set<string>>(new Set()), [more, setMore] = useState(false), [waiting, setWaiting] = useState(false), [doctors, setDoctors] = useState(false)
   useEffect(() => { if (s.focus.length) setOpen(new Set([s.focus[0]])) }, [s.focus])
@@ -74,16 +77,27 @@ export function Results({ s, v, dispatch }: { s: State; v: View; dispatch: (a: A
   const of = (b: Bucket) => rest.filter(g => bucketOf(g.due, s.visit) === b).sort(byFrom)
   // everything that only waits for the questions above shares one line
   const depends = of('info').filter(g => g.due.headline.k === 'head.depends'), fold = depends.length > 1 && !waiting
-  // a booklet without the basic series often has an older companion: until the pharmacist has asked, no verdict is shown for it
-  const others = (g: GroupResult) => s.record === 'booklet' && !s.complete && !!g.due.primary && ['due', 'later'].includes(bucketOf(g.due, s.visit))
+  const others = (g: GroupResult) => waitsForOthers(g, s)
+  // pages not in the photos all wait for the same answer: one line instead of one row each
+  const pages = of('info').filter(g => g.due.headline.k === 'head.pageMissing'), folded = pages.length > 1
   const doctor = [...of('due'), ...of('later')].filter(g => g.permission.verdict === 'doctor' && !others(g))
-  const main = [...asked, ...of('due').sort(byHere), ...of('later').sort(byHere), ...of('info').filter(g => !fold || !depends.includes(g))].filter(g => !doctor.includes(g)), ok = of('ok'), none = of('none')
+  const main = [...asked, ...of('due').sort(byHere), ...of('later').sort(byHere), ...of('info').filter(g => (!fold || !depends.includes(g)) && !(folded && pages.includes(g)))].filter(g => !doctor.includes(g)), ok = of('ok'), none = of('none')
   const extras = r.extras.filter(e => e.due.status !== 'none')
   const row = (g: GroupResult) => <Row key={g.group} g={g} s={s} v={v} open={open.has(g.group)} onToggle={() => toggle(g.group)} dispatch={dispatch} asked={s.focus.includes(g.group)} others={others(g)} />
   return (
     <section className="card results" id="result">
       <header><h2>{t('list.title')}</h2></header>
       <div className="rows">{main.map(row)}</div>
+      {folded && (
+        <div className="fold waiting pages">
+          <Icon name="help" />
+          <span><b>{t('scan.missing', { list: pages.map(g => short(g.group)).join(', ') })}</b> {t('scan.missingAsk')}</span>
+          <div className="buttons">
+            <button type="button" onClick={() => dispatch({ do: 'set', value: { complete: true } })}>{t('scan.noMore')}</button>
+            {onFiles && <PickPhotos onFiles={onFiles} className="button"><Icon name="camera" size={18} />{t('scan.add')}</PickPhotos>}
+          </div>
+        </div>
+      )}
       {doctor.length > 0 && (doctors
         ? <div className="doctor-rows">{doctor.map(row)}<button type="button" className="link fewer" onClick={() => setDoctors(false)}>{t('list.hide')}</button></div>
         : <button type="button" className="fold doctor" aria-expanded={false} onClick={() => setDoctors(true)}><Icon name="cross" /><span><b>{t('list.doctor')}<Colon /></b> {doctor.map(g => short(g.group)).join(', ')}</span><Icon name="down" /></button>)}

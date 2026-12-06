@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import QR from 'qrcode'
 import { fmt } from '../engine/dates.ts'
 import { applies, FACT, FACTS, type Canton, type Facts } from '../engine/index.ts'
@@ -9,7 +9,7 @@ import { Colon, useText } from './text.tsx'
 import { Icon } from './icons.tsx'
 import { CantonSelect } from './Person.tsx'
 import { Sources } from './Source.tsx'
-import { bookLanes, cleanName, deleteDiary, keepDraftDiary, loadDiary, loadDraftDiary, saveDiary, span, type Diary, type DiaryDose } from './diary.ts'
+import { bookDose, bookLanes, cleanName, deleteDiary, keepDraftDiary, loadDiary, loadDraftDiary, phoneDose, saveDiary, span, type Diary, type DiaryDose } from './diary.ts'
 import { Big, PickPhotos } from './Photo.tsx'
 import { prepare } from './photo.ts'
 import { Booklet } from './Booklet.tsx'
@@ -56,6 +56,8 @@ export function DiaryPage({ lan, access, reader }: { lan: string[]; access: stri
   // for what arrives later, such as a booklet photo that was being read: applied to the page as it is by then
   const change = (f: (x: Diary) => Diary) => commit(f(latest.current))
   const full = [d.firstName, d.name].filter(Boolean).join(' ')
+  // what the person's page already shows, for the travel vaccinations the destination lists
+  const had = useMemo(() => [...d.doses.map(phoneDose), ...(d.book ?? []).map(bookDose)].map(x => ({ label: x.label, antigens: x.antigens, date: x.dates[0] })), [d.doses, d.book])
   // a photo of the confirmation, if this tab or this phone has it
   const proofOf = (x: DiaryDose) => (x.proof !== undefined ? heldPhoto(x.proof)?.url : undefined)
   const addProof = async (x: DiaryDose, files: File[]) => {
@@ -130,7 +132,7 @@ export function DiaryPage({ lan, access, reader }: { lan: string[]; access: stri
 
       {/* the booklet and the trip need no age or canton: anyone can start with them */}
       <Booklet key={round} d={d} change={change} kept={!!saved} reader={reader} />
-      <MyTrip trip={d.trip} onChange={trip => change(x => ({ ...x, trip }))} />
+      <MyTrip trip={d.trip} onChange={trip => change(x => ({ ...x, trip }))} list={had} />
 
       <section className="card me-card">
         <header><h2>{t('chart.done')}</h2></header>

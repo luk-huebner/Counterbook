@@ -8,3 +8,4 @@ local
 # keys, never in git
 .env.local
 .env*.local
+__pycache__/

@@ -301,6 +301,10 @@ input[type=checkbox] { width: 22px; height: 22px; min-height: 0; margin: 0; acce
 .fold.waiting:hover { background: #ffeac2 }
 .quiet > .row:first-child { border-top: 1px solid var(--hair) }
 .fold.doctor { justify-content: flex-start; margin: 6px 0 4px }
+.fold.pages { display: flex; flex-wrap: wrap; align-items: flex-start }
+.fold.pages:hover { background: var(--check-bg) }
+.fold.pages .buttons { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; padding-left: 36px }
+.fold.pages button, .fold.pages .button { background: var(--panel); font-weight: 600 }
 .fold.doctor > span { flex: 1 }
 .fold.doctor > .icon:first-child { color: var(--stop) }
 .doctor-rows { margin-top: 2px }
@@ -587,6 +591,34 @@ dialog .close { position: absolute; z-index: 2; top: 14px; right: 14px; width: 4
 .trip-points .fit { justify-self: start; padding: 2px 10px; border-radius: 99px; background: var(--check-bg); color: var(--check-ink); font-size: .84rem; font-weight: 650 }
 .trip-points .so { color: var(--soft); font-size: .88rem }
 .trip-points li.fits .head b { color: var(--check-ink) }
+.dest { display: grid; gap: 10px; justify-items: start; padding: 14px 16px; border-radius: 18px; border: 1px solid var(--hair) }
+.dest h3 { margin: 0; font-size: 1rem; overflow-wrap: anywhere }
+.dest h4 { margin: 4px 0 0; font-size: .92rem; color: var(--soft) }
+.dest ul { list-style: none; margin: 0; padding: 0; width: 100% }
+.dest-list li { display: grid; gap: 4px; padding: 8px 0; border-top: 1px solid var(--hair) }
+.dest-list .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 12px }
+.dest-list .head b { font-size: .98rem }
+.dest .so { color: var(--soft); font-size: .88rem }
+.dest .part { justify-self: start; padding: 1px 9px; border-radius: 99px; background: var(--check-bg); color: var(--check-ink); font-size: .8rem; font-weight: 650 }
+.dest .yf-rule { display: grid; gap: 2px; margin: 2px 0 0; padding-left: 10px; border-left: 3px solid var(--accent); font-size: .92rem; line-height: 1.4 }
+.dest .yf-rule span:first-child { font-weight: 650 }
+.dest .yf-rule small { color: var(--soft); font-size: .84rem }
+.dest .ihr { margin: 2px 0 0; font-size: .9rem; line-height: 1.4; color: var(--soft) }
+.dest .ihr.fits { color: var(--check-ink); font-weight: 600 }
+.dest-yf { display: grid; gap: 4px; width: 100% }
+.dest-some { display: flex; flex-wrap: wrap; gap: 6px }
+.dest-some li { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 5px 11px; border-radius: 14px; background: var(--well); font-size: .92rem }
+.dest-some li b { font-weight: 600 }
+.dest-some .so { font-size: .82rem }
+.dest-some .part { font-size: .74rem }
+.dest .part.rule { background: var(--accent-bg); color: var(--accent-deep) }
+.dest-rule { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0 }
+.dest-where { display: flex; gap: 6px; align-items: flex-start; margin: 0 }
+.dest-where .icon { flex: none; margin-top: 2px }
+.dest-malaria { margin: 0; line-height: 1.45; font-size: .94rem }
+.dest .go { background: var(--ink); color: #fff }
+.dest > .where { margin: 0 }
+.dest-missing { margin: 0 }
 .me-form .age-in input { width: 120px; min-height: 64px; font-size: 2rem }
 .me-do { display: flex; flex-wrap: wrap; gap: 10px }
 .me-health { display: grid; gap: 14px }

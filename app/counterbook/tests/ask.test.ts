@@ -122,3 +122,25 @@ describe('phrasings found by a test with invented questions', () => {
     expect(u('68-jähriger mit Asthma, fragt wegen Zeckenimpfung')).toMatchObject({ sex: 'm', focus: ['tbe'], mentioned: ['asthma'], rest: [] })
   })
 })
+
+describe('phrasings found by the simulation of 30 customers', () => {
+  it('"vor 10 Jahren" is a time, not the age', () => {
+    expect(u('Mann, 45, kein Impfausweis, Tetanus vor etwa 10 Jahren, möchte eine Grippeimpfung')).toMatchObject({ age: 45, sex: 'm', focus: ['flu', 'dtp'] })
+    expect(u('Homme de 45 ans, tétanos il y a 10 ans')).toMatchObject({ age: 45 })
+    expect(u('Man, 45, tetanus about 10 years ago')).toMatchObject({ age: 45 })
+    expect(u('Frau 70, Diabetes seit 12 Jahren').age).toBe(70)
+    expect(u('Tetanus alle 10 Jahre?').age).toBeUndefined()
+  })
+  it('a tetanus shot remembered without proof', () => {
+    expect(u('Mann, 45, kein Impfausweis, Tetanus vor etwa 10 Jahren').facts).toMatchObject({ tetanusSaid: 'yes' })
+    expect(u('Homme de 45 ans, tétanos il y a 10 ans').facts).toMatchObject({ tetanusSaid: 'yes' })
+    expect(u('Man, 45, tetanus about 10 years ago').facts).toMatchObject({ tetanusSaid: 'yes' })
+    expect(u('Frau 60, Tetanus fällig?').facts.tetanusSaid).toBeUndefined()
+  })
+  it('a trip named by its verb', () => {
+    expect(u('fährt nach Ghana im Januar').outside).toEqual(['travel'])
+    expect(u('Kundin fliegt nach Brasilien').outside).toEqual(['travel'])
+    expect(u('Elle part au Sénégal en mars').outside).toEqual(['travel'])
+    expect(u('Mann, 50, Grippeimpfung').outside).toEqual([])
+  })
+})
