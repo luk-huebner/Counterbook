@@ -1,0 +1,203 @@
+# Vaccines sold now or in the past in Switzerland: name | diseases | on the market | national supply | licensed from | licensed until
+# Read by hand from https://www.viavac-services.ch/vaccine-service/search (linked by infovac.ch) on 2026-12-04.
+# Ask viavac GmbH / Infovac for permission before using this list outside the hackathon.
+Abrysvo|RSV|1|v|18 Jahre|
+Acel Immune|D-T-P|0||2 Monate|8. Geburtstag
+Acel P|P|0||2 Monate|8. Geburtstag
+Act-Hib|Hib|0||2 Monate|7. Geburtstag
+Adacel|D-T-P|1|v|4 Jahre|
+Adacel-Polio|D-Polio-T-P|1|v|4 Jahre|
+Agrippal|Influenza|0||6 Monate|
+Almevax|R|0||12 Monate|
+Anatoxal Di|D|0||8 Jahre|
+Anatoxal DiTe Erwachsene|D-T|0||8 Jahre|
+Anatoxal DiTe Kinder|D-T|0||2 Monate|8. Geburtstag
+Anatoxal DiTe N Erwachsene|D-T|0||8 Jahre|
+Anatoxal DiTePer|D-T-P|0||2 Monate|8. Geburtstag
+Anatoxal Te|T|0||2 Monate|
+Anatoxal Te N|T|0||2 Monate|
+Arexvy|RSV|1|v|50 Jahre|
+Arilvax|Gelbfieber|0||1 Jahre|
+Attenuvax|M|0||15 Monate|
+BCG|Tuberkulose|0||Geburt|1. Geburtstag
+BCG SSI|Tuberkulose|0||Geburt|1. Geburtstag
+BCG Vaccin Mérieux|Tuberkulose|0||Geburt|1. Geburtstag
+Bexsero|MCV-B|1|v|2 Monate|25. Geburtstag
+Beyfortus (nirsevimab)|RSV|1|v|Geburt|2. Geburtstag
+Biviraten|M-M|0||1 Jahre|
+Boostrix|D-T-P|1|nicht verfügbar|4 Jahre|
+Boostrix Polio|D-Polio-T-P|1|v|4 Jahre|
+COMIRNATY 10ug (Pfizer)|Covid-19|0||5 Jahre|12. Geburtstag
+COMIRNATY 30ug (Pfizer)|Covid-19|0||12 Jahre|
+COMIRNATY bivalent Original/Omicron BA.1|Covid-19|0||16 Jahre|
+COVID-19 vaccine Janssen|Covid-19|0||18 Jahre|
+Celtura|Influenza A(H1N1)09|0||6 Monate|
+Comirnaty XFG|Covid-19|1|v|12 Jahre|
+Comirnaty bivalent Original/Omicron BA4.4-5|Covid-19|0||12 Jahre|
+Di Anatoxal|D|0||8 Jahre|
+Cervarix|HPV|0||10 Jahre|27. Geburtstag
+Comirnaty JN.1 10ug Children|Covid-19|0||5 Jahre|
+Comirnaty JN.1 30ug Adults|Covid-19|0||12 Jahre|
+Comirnaty LP.8.1|Covid-19|1|nicht verfügbar|12 Jahre|
+Comirnaty Omicron XBB.1.5|Covid-19|0||12 Jahre|
+DiTe Anatoxal Erwachsene / Adultes|D-T|0||8 Jahre|
+DiTe Anatoxal Kinder / Enfants|D-T|0||2 Monate|8. Geburtstag
+DiTe Anatoxal N Erwachsene / Adultes|D-T|0||8 Jahre|
+DiTe pediatric adsorbed|D-T|0||2 Monate|8. Geburtstag
+DiTePer Anatoxal|D-T-P|0||2 Monate|8. Geburtstag
+Ditanrix|D-T|0||8 Jahre|
+Ditanrix pediatric|D-T|0||2 Monate|8. Geburtstag
+Dukoral|Cholera|1|v|2 Jahre|
+Efluelda|Influenza|1|v|65 Jahre|
+Engerix-B 20|HBV|1|v|11 Jahre|
+Encepur|FSME|0||12 Jahre|
+Encepur Kinder / Enfants|FSME|0||12 Monate|12. Geburtstag
+Encepur N|FSME|1|v|12 Jahre|
+Encepur N Kinder / Enfants|FSME|1|v|1 Jahre|12. Geburtstag
+Enflonsia|RSV|1|v|Geburt|1. Geburtstag
+Engerix-B 10|HBV|1|v|Geburt|16. Geburtstag
+Engerix-B 40|HBV|0||11 Jahre|
+Eolarix|M-R|0||12 Monate|
+Epaxal|HAV|0||1 Jahre|
+Ervevax|R|0||1 Jahre|
+FSME-Immun 0.25 ml Junior|FSME|1|v|1 Jahre|16. Geburtstag
+FSME-Immun CC|FSME|1|v|16 Jahre|
+FSME-Immun Injekt|FSME|0||12 Monate|
+Fluad|Influenza|0||65 Jahre|
+Fluarix|Influenza|1|v|6 Monate|
+Fluarix Tetra|Influenza|0||36 Monate|
+Flucelvax|Influenza|1|nicht verfügbar|2 Jahre|
+Fluenz Tetra|Influenza|0||2 Jahre|19. Geburtstag
+Focetria|Influenza A(H1N1)09|0||6 Monate|
+Gardasil|HPV|0||9 Jahre|27. Geburtstag
+Gardasil 9|HPV|1|v|9 Jahre|45. Geburtstag
+Gen H-B-Vax 10|HBV|0||11 Jahre|
+Gen H-B-Vax 5|HBV|0||Geburt|20. Geburtstag
+HBVAX DNA 10|HBV|0||11 Jahre|
+HBVAX DNA 40|HBV|0||20 Jahre|
+HBVAX DNA 5|HBV|0||Geburt|20. Geburtstag
+HBVAXPRO 10|HBV|1|v|11 Jahre|
+HBVAXPRO 40|HBV|1|v|11 Jahre|
+HBVAXPRO 5|HBV|0||Geburt|20. Geburtstag
+Havrix 1440|HAV|1|v|19 Jahre|
+Havrix 360|HAV|0||1 Jahre|19. Geburtstag
+Havrix 720|HAV|1|v|1 Jahre|19. Geburtstag
+Havrix junior|HAV|0||12 Monate|19. Geburtstag
+Hepavax|HBV|0||10 Jahre|
+Heprecomb|HBV|0||11 Jahre|
+Heprecomb Kinder|HBV|0||Geburt|11. Geburtstag
+Hevac B|HBV|0||Geburt|
+Hexavac|D-Polio-HBV-T-Hib-P|0||2 Monate|8. Geburtstag
+HibTiter|Hib|0||2 Monate|
+Infanrix DTPa|D-T-P|0||2 Monate|8. Geburtstag
+Infanrix DTPa+Hib|D-T-Hib-P|0||2 Monate|8. Geburtstag
+Infanrix DTPa-HBV|D-HBV-T-P|0||2 Monate|8. Geburtstag
+Infanrix DTPa-IPV|D-Polio-T-P|1|v|2 Monate|8. Geburtstag
+Infanrix DTPa-IPV+Hib|D-Polio-T-Hib-P|1|v|2 Monate|5. Geburtstag
+Infanrix Penta|D-Polio-HBV-T-P|0||2 Monate|8. Geburtstag
+Hiberix|Hib|1|v|2 Monate|
+Infanrix|D-T-P|0||2 Monate|8. Geburtstag
+Infanrix hexa|D-Polio-HBV-T-Hib-P|1|v|42 Tage|3. Geburtstag
+Inflexal V|Influenza|0||6 Monate|
+Influvac|Influenza|1|v|6 Monate|
+Influvac Tetra|Influenza|0||6 Monate|
+Influvac plus|Influenza|0||16 Jahre|
+Ixiaro|Jap. Encephalitis|1|nicht verfügbar|18 Jahre|
+K1, K2, K3|Polio|0||Geburt|
+MMRVaxPro|M-M-R|1|v|9 Monate|
+Measles vaccine live|M|0||12 Monate|
+MenQuadfi|Men-ACWY-MCV-C|1|v|42 Tage|
+Mencevax ACWY|Men-ACWY-MCV-C|0||2 Jahre|
+Koprowski|Polio|0||Geburt|
+Lyssavac Berna|Tollwut|0||2 Monate|
+MM Vax|M-M|0||1 Jahre|
+MMR-I|M-M-R|0||12 Monate|
+MMR-II|M-M-R|0||12 Monate|
+Meningitec|MCV-C|0||2 Monate|
+Meningokokken-Impfstoff A+C Mérieux|Men-ACWY|0||2 Jahre|
+Menjugate|MCV-C|0||2 Monate|
+Menjugate liquid|MCV-C|0||2 Monate|
+Menveo|Men-ACWY-MCV-C|1|v|2 Monate|
+Meruvax|R|0||15 Monate|
+MoRu-Viraten|M-R|0||12 Monate|
+Moraten|M|0||12 Monate|
+Optaflu|Influenza|0||19 Jahre|
+Mumaten|M|0||12 Monate|
+Mumpsvax|M|0||15 Monate|
+Mutagrip|Influenza|0||6 Monate|
+NeisVac-C|MCV-C|1|nicht verfügbar|2 Monate|
+Nuvaxovid|Covid-19|0||12 Jahre|
+Nuvaxovid Omicron XBB.1.5|Covid-19|0||18 Jahre|
+Orochol|Cholera|0||2 Jahre|
+Orochol E|Cholera|0||2 Monate|
+Pandemrix|Influenza A(H1N1)09|0||6 Monate|
+Pedvax|Hib|0||2 Monate|
+Pentacoq|D-Polio-T-Hib-P|0||2 Monate|8. Geburtstag
+Pentavac|D-Polio-T-Hib-P|0||2 Monate|8. Geburtstag
+Pluserix|M-M-R|0||12 Monate|
+Pneumovax-23|PCV23|0||2 Jahre|
+Pnu-Immune|PCV23|0||2 Jahre|
+Polio Koprowski (K1-K3)|Polio|0||2 Monate|
+Polio Lilly|Polio|0||2 Monate|
+Polio Sabin|Polio|0||2 Monate|
+Polio Salk|Polio|0||2 Monate|
+Poliomyelitis Impfstoff Berna|Polio|0||2 Jahre|
+Poliorix|Polio|0||2 Monate|
+Poloral|Polio|0||2 Monate|
+Prevenar-13|PCV|1|v|42 Tage|
+Prevenar-20|PCV|1|v|42 Tage|
+Prevenar-7|PCV|0||1 Monate|10. Geburtstag
+Priorix|M-M-R|1|v|9 Monate|
+Priorix-Tetra|M-Va-M-R|1|v|9 Monate|
+ProHibit|Hib|0||2 Monate|
+ProQuad|M-Va-M-R|1|v|9 Monate|
+Prohibit DTP|D-T-Hib-P|0||2 Monate|
+Rabipur|Tollwut|1|v|Geburt|
+Rabique Mérieux|Tollwut|0||2 Monate|
+Revaxis|D-Polio-T|1|v|5 Jahre|
+Rimevax|M|0||12 Monate|
+Rimparix|M-M|0||12 Monate|
+Rotarix|Rotaviren|1|v|42 Tage|168 Tage
+Rubeaten|R|0||12 Monate|
+Rubevac|R|0||12 Monate|
+Rudivax|R|0||12 Monate|
+Spikevax 0.2 mg/ml|Covid-19|0||12 Jahre|
+Spikevax LP.8.1|Covid-19|1|v|12 Jahre|
+Spikevax Omicron JN.1|Covid-19|0||18 Jahre|
+Spikevax Omicron XBB.1.5|Covid-19|0||18 Jahre|
+Spikevax XFG|Covid-19|1|v|12 Jahre|
+Shingrix|Herpes Zoster|1|v|18 Jahre|
+Spikevax 0.1 mg/ml|Covid-19|0||5 Jahre|12. Geburtstag
+Spikevax bivalent Original/Omicron BA.1|Covid-19|0||16 Jahre|
+Spikevax bivalent Original/Omicron BA4.4-5|Covid-19|0||18 Jahre|
+Spirolept|Leptospiren.short|0||Geburt|
+Stamaril|Gelbfieber|1|v|6 Monate|
+TAB oral|Typhus|0||3 Jahre|
+Tanrix|T|0||2 Monate|
+Td-Virelon|D-Polio-T|0||8 Jahre|
+Td-pur|D-T|0||8 Jahre|
+Tetravac|D-Polio-T-P|1|v|2 Monate|8. Geburtstag
+Tollwut Impfstoff Mérieux|Tollwut|0||Geburt|
+Trimovax|M-M-R|0||12 Monate|
+Triviraten|M-R|0||12 Monate|
+Te Anatoxal|T|0||2 Monate|
+Te Anatoxal N|T|0||2 Monate|
+Tetanol pur|T|0||2 Monate|
+Tetracoq|D-Polio-T-P|0||2 Monate|8. Geburtstag
+Tetramune|D-T-Hib-P|0||2 Monate|8. Geburtstag
+Twinrix 360/10|HAV-HBV|0||12 Monate|
+Twinrix 720/20|HAV-HBV|1|v|12 Monate|
+Vaccin méningococcique A+C Mérieux|Men-ACWY|0||2 Jahre|
+Vaccin variole humaine|Pocken|0||12 Monate|
+Vaqta|HAV|0||2 Jahre|
+Varilrix|Va|1|nicht verfügbar|9 Monate|
+Variola|Pocken|0||12 Monate|
+Varivax|Va|1|v|9 Monate|
+Vaxelis|D-Polio-HBV-T-Hib-P|1|v|42 Tage|5. Geburtstag
+Vaxigrip|Influenza|1|v|6 Monate|
+Vaxneuvance|PCV|1|v|42 Tage|
+Vimkunya|Jap. Encephalitis|1|nicht verfügbar|12 Jahre|
+Vivotif|Typhus|1|v|5 Jahre|
+Vivotif L|Typhus|0||12 Monate|
+Zostavax|Herpes Zoster|0||50 Jahre|
+mResvia|RSV|1|v|18 Jahre|

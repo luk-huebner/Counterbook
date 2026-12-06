@@ -1,0 +1,32 @@
+{
+  "name": "counterbook",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Vaccination navigator for Swiss pharmacies. Hackathon prototype, fictional data only.",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "start": "node server/start.mjs",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "reader": "node server/build-reader.mjs",
+    "data": "python3 -I tools/build_data.py"
+  },
+  "dependencies": {
+    "maplibre-gl": "^6.21.0",
+    "qrcode": "^1.5.4",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1",
+    "vitest": "^5.1.2"
+  }
+}
