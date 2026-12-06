@@ -31,6 +31,36 @@ test('a split date needs a valid calendar day and a standalone year', () => {
   expect(dateLine('12.03. ¦ Verw. bis: 03/2017')).toBe('12.03')
   expect(dateLine('12.03.1985 ¦ 2019')).toBe('12.03.1985')
 })
+test('a year missed by the cell crop can be recovered from the same row on the page', () => {
+  const r = {
+    ...row(['10.10.', '10.10.', '2010'], 'dT'),
+    dateBox: { x: 10, y: 20, w: 18, h: 10 },
+    rowBox: { x: 10, y: 20, w: 60, h: 25 },
+  }
+  const digitLine = (s: string, x: number, y: number) => ({ ...look(s), x, y, w: 10, h: 6 })
+  const first = digitLine('10.10.', 11, 25)
+  const evidence = [first, digitLine('2019', 12, 36), digitLine('2020', 44, 36), digitLine('2018', 11, 50)]
+  const [entry] = read(page(DTP, [r], { lines: evidence }))
+  expect(entry.dose.dates).toEqual(['2019-10-10'])
+  expect(entry.dateLevel).toBe('check')
+  expect(entry.dateOptions).toEqual([{ iso: '2019-10-10', precision: 'day' }])
+})
+test('a partial day and month gets no guessed date or year borrowed from another row', () => {
+  const r = {
+    ...row('10.10.', 'dT'),
+    dateBox: { x: 10, y: 20, w: 18, h: 10 },
+    rowBox: { x: 10, y: 20, w: 60, h: 27 },
+  }
+  const next = { ...r, date: [look('2022')], dateBox: { ...r.dateBox, y: 32 } }
+  const lines = [
+    { ...look('10.10.'), x: 11, y: 25, w: 10, h: 6 },
+    { ...look('2022'), x: 11, y: 35, w: 10, h: 6 },
+    { ...look('2020'), x: 42, y: 30, w: 10, h: 6 },
+  ]
+  const [entry] = read(page(DTP, [r, next], { lines }))
+  expect(entry.dateLevel).toBe('unclear')
+  expect(entry.dateOptions).toEqual([])
+})
 test('two possible dates: both are kept and somebody has to look', () => {
   const [e] = read(page(DTP, [row(['1.4.2017', '7.4.2017', '1.4.2017', '7.4.2017'], 'dT')]))
   expect(e.dateLevel).toBe('check')

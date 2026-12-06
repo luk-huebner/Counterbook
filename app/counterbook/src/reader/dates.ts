@@ -82,11 +82,18 @@ function monthOf(word: string): number | undefined {
   const d = MONTHS.map(m => Math.min(...m.map(x => slips(w, x)))), best = Math.min(...d)
   return best === 0 || (best === 1 && w.length > 3 && d.filter(x => x === best).length === 1) ? d.indexOf(best) + 1 : undefined
 }
+const DAY_MONTH = /^(\d{1,2})[.,]\s*(\d{1,2})([.,])?$/
+export const standaloneYear = (s: string) => /^(?:19|20)\d{2}$/.test(s.trim())
+export const unfinishedDate = (s: string) => {
+  const m = s.trim().match(DAY_MONTH)
+  return m && m[3] && +m[1] >= 1 && +m[1] <= 31 && +m[2] >= 1 && +m[2] <= 12 ? `${+m[1]}.${+m[2]}` : undefined
+}
+
 /** Read the first line, plus a separate year when the date is written across two lines. */
 export const dateLine = (s: string) => {
   const [first, second] = s.split(' ¦ ', 2).map(line => line.trim())
-  const dayMonth = first.match(/^(\d{1,2})[.,]\s*(\d{1,2})[.,]?$/)
-  if (dayMonth && second && /^(?:19|20)\d{2}$/.test(second)) {
+  const dayMonth = first.match(DAY_MONTH)
+  if (dayMonth && second && standaloneYear(second)) {
     const [, day, month] = dayMonth
     return +month >= 1 && +month <= 12 && +day >= 1 && +day <= daysIn(+second, +month) ? `${day}.${month}.${second}` : ''
   }
@@ -110,7 +117,11 @@ export function dateOptions(readings: string[], from: Iso, to: Iso, slashHabit: 
 export const forgetDates = () => known.clear()
 
 function rankDates(readings: string[], from: Iso, to: Iso, slashHabit: boolean): DateOption[] {
-  const lines = readings.map(dateLine).filter(dateLike)
+  const lines = readings.flatMap(reading => {
+    const normalized = dateLine(reading)
+    const first = reading.split(' ¦ ', 1)[0]
+    return unfinishedDate(first) && !/^\d{1,2}\.\d{1,2}\.(?:19|20)\d{2}$/.test(normalized) ? [] : [normalized]
+  }).filter(dateLike)
   if (!lines.length) return []
   const count = new Map<string, number>()
   for (const l of lines) count.set(l, (count.get(l) ?? 0) + 1)

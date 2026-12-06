@@ -3,7 +3,7 @@ import places from '../data/generated/places.json' with { type: 'json' }
 import { CHOICES, NAMES, plain, strict, type VaccineName } from '../data/products.ts'
 import { addDays, daysBetween, daysIn, iso, max, min, parts, type Iso } from '../engine/dates.ts'
 import { CANTONS, SECTIONS, type Antigen, type Canton, type Dose, type Section } from '../engine/types.ts'
-import { dateLike, dateLine, dateOptions, forgetDates, inOrder, usesSlashes, type DateOption } from './dates.ts'
+import { dateLike, dateLine, dateOptions, forgetDates, inOrder, standaloneYear, unfinishedDate, usesSlashes, type DateOption } from './dates.ts'
 import { gridDate, gridTable } from './grid.ts'
 
 // ---- what the reader program returns
@@ -380,6 +380,24 @@ const holdsAll = (title: string) => sectionOf(title) === 'other' && !/ander|autr
 /** Sharpness below which a photo is to be taken again, and nothing on it counts as certain. The two photos of B10
  *  (5 Dec 2026), at 0.52 and 0.53, lost half their entries without a sign; the 61 other test photos read 0.62 and more. */
 export const SOFT = 0.58
+
+/** Whole-page OCR can see a second line that the smaller date crop missed. */
+function splitDateFromPage(row: RawRow, page: RawPage, next?: RawRow): string | undefined {
+  const partials = new Set(row.date.map(d => unfinishedDate(d.s.split(' ¦ ', 1)[0])).filter(Boolean))
+  if (partials.size !== 1) return
+  const [partial] = partials
+  const cell = row.dateBox
+  const bottom = Math.min(row.rowBox.y + row.rowBox.h, next?.dateBox.y ?? Infinity)
+  // Native full-page text uses a vertical centre. Keep both lines inside this row and date column.
+  const lines = (page.lines ?? []).filter(l => l.y >= cell.y && l.y < bottom && l.x + l.w / 2 > cell.x && l.x + l.w / 2 < cell.x + cell.w)
+  const anchors = lines.filter(l => unfinishedDate(l.s) === partial && l.y < cell.y + cell.h)
+  if (anchors.length !== 1) return
+  const [anchor] = anchors
+  const years = lines.filter(l => l.y > anchor.y && l.y - anchor.y <= Math.max(anchor.h, l.h) * 2.5 && standaloneYear(l.s))
+  if (years.length !== 1) return
+  return dateLine(`${anchor.s} ¦ ${years[0].s}`) || undefined
+}
+
 export function parseBooklet(pages: RawPage[], visit: Iso, birthGiven?: Iso): Reading {
   const person = personFrom(pages, visit) ?? birthFromLines(pages, visit)
   if (person && !person.birth.length) { const b = birthFromLines(pages, visit); if (b) Object.assign(person, { birth: b.birth, birthLevel: b.birthLevel }) }
@@ -405,7 +423,7 @@ export function parseBooklet(pages: RawPage[], visit: Iso, birthGiven?: Iso): Re
       const mixed = table.loose || holdsAll(table.title)
       if (!mixed) sections.add(section)
       const slash = usesSlashes(table.rows.flatMap(r => r.date.map(d => d.s)))
-      const work = table.rows.map(row => {
+      const work = table.rows.map((row, i) => {
         const texts = row.vaccine.map(v => v.s), all = texts.join(' ¦ '), lines = [...new Set(all.split(' ¦ '))]
         // what the booklet says against the entry: on the row, next to the date or in the margin (one line per look, to find the usual wording)
         const looks = texts.flatMap(t => t.split(' ¦ ')).map(l => l.trim()), margin = [...row.date.flatMap(d => d.s.split(' ¦ ').slice(1)), ...row.notes].map(l => l.trim())
@@ -429,7 +447,13 @@ export function parseBooklet(pages: RawPage[], visit: Iso, birthGiven?: Iso): Re
         const top = names[0], antigens = top?.name.antigens ?? []
         const e = all.match(/EXP[.:]*\s*(\d{2})[./](\d{4})/i), exp = e && +e[1] >= 1 && +e[1] <= 12 ? iso(+e[2], +e[1], daysIn(+e[2], +e[1])) : undefined
         const s = all.match(/(?:grippe|influenza)\s*(20\d\d)\s*\/\s*(\d\d)/i), seasonStart = s ? +s[1] : undefined
-        const options = dateOptions(row.date.map(d => d.s), earliest, visit, slash).map(o => {
+        const readings = row.date.map(d => d.s)
+        const normal = dateOptions(readings, earliest, visit, slash)
+        const hasCompleteReading = readings.some(s => /^\d{1,2}[.,]\s*\d{1,2}[.,]\s*\d{2,4}$/.test(dateLine(s)))
+        const recovered = !table.grid && !table.loose && !hasCompleteReading
+          ? splitDateFromPage(row, page, table.rows[i + 1]) : undefined
+        const candidate = recovered && dateOptions([recovered], earliest, visit, slash).find(o => o.precision === 'day' && o.cost === 0)
+        const options = (candidate ? [candidate] : normal).map(o => {
           let cost = o.cost
           if (exp && o.iso > exp) cost += 1
           else if (exp && o.precision === 'day' && daysBetween(o.iso, exp) > 5 * 366) cost += 0.6
@@ -438,10 +462,10 @@ export function parseBooklet(pages: RawPage[], visit: Iso, birthGiven?: Iso): Re
           if (early) cost += 0.8
           return { ...o, cost, early }
         }).sort((a, b) => a.cost - b.cost)
-        return { row, names, weak, options, exp, lines, all, noIg, struck, aside, passive }
+        return { row, names, weak, options, exp, lines, all, noIg, struck, aside, passive, recovered: candidate ? recovered : undefined }
       })
       const totals = !table.loose || ordered(work.map(w => w.options)) ? inOrder(work.map(w => w.options)) : work.map(w => w.options.map(o => o.cost))
-      work.forEach(({ row, names, weak, options, exp, lines, all, noIg, struck, aside, passive }, rn) => {
+      work.forEach(({ row, names, weak, options, exp, lines, all, noIg, struck, aside, passive, recovered }, rn) => {
         if (again.has(row)) return
         const ranked = options.map((o, i) => ({ ...o, total: totals[rn][i] })).sort((a, b) => a.total - b.total)
         const id = `p${pn}t${tn}r${rn}`
@@ -449,6 +473,7 @@ export function parseBooklet(pages: RawPage[], visit: Iso, birthGiven?: Iso): Re
         const best = ranked[0], close = best ? ranked.filter(o => o.cost < 1.1 && (o.total <= best.total + 0.36 || (o.precision === 'day' && !!best.oneMore?.includes(o.iso)))).slice(0, 4) : []
         const split = !!best?.instead && best.against >= 2 && best.against >= row.date.length * 0.2
         let dateLevel: Level = !best || best.cost >= 1.1 ? 'unclear' : close.length > 1 || best.cost > 0.66 || soft || split || impossible(row.date.map(d => d.s), earliest, visit) ? 'check' : 'sure'
+        if (recovered && dateLevel === 'sure') dateLevel = 'check'
         // a rebuilt row has one reading only: certain only if the recogniser was
         if (table.grid && dateLevel === 'sure' && row.date.some(d => d.c < 1)) dateLevel = 'check'
         // Most looks at the recogniser's lowest confidence: even when they agree, it was guessing (S28: "29.10.19" for 22.10.19)
@@ -504,7 +529,7 @@ export function parseBooklet(pages: RawPage[], visit: Iso, birthGiven?: Iso): Re
           dateLevel, nameLevel,
           dateOptions: [...ranked.filter(o => o.cost < 1.1).slice(0, split ? 3 : 4), ...(split ? [best.instead!] : []), ...(older ? [older] : [])].filter((o, i, all) => all.findIndex(x => x.iso === o.iso && x.precision === o.precision) === i).map(o => ({ iso: o.iso, precision: o.precision })),
           nameOptions: (marked ? named : names).filter((n, i, all) => all.findIndex(x => same(x.name.antigens, n.name.antigens)) === i).slice(0, 4).map(n => ({ label: n.name.label, antigens: n.name.antigens })),
-          rawDates: [...new Set(row.date.map(d => dateLine(d.s)))], rawVaccine: cleaned(common(row.vaccine.map(v => v.s)) ?? '').join(' · '), notes,
+          rawDates: [...new Set([...(recovered ? [recovered] : []), ...row.date.map(d => dateLine(d.s))])], rawVaccine: cleaned(common(row.vaccine.map(v => v.s)) ?? '').join(' · '), notes,
           lot: common([...all.matchAll(/(?:lot|ch)[.:]*\s*([A-Z0-9][A-Z0-9-]{4,})/gi)].map(m => m[1])), exp, ...(isCopied(all) ? { copied: true } : {}),
           box: { row: row.rowBox, date: row.dateBox, vaccine: row.vaccineBox },
         })
